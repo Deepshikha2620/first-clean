@@ -5,6 +5,7 @@
 .admin-message.error { color: #ad2029; }
 .admin-panel { padding: clamp(1rem, 3vw, 1.5rem); background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
 .admin-signin { max-width: 28rem; margin-top: 1.5rem; }
+.admin-signin h2 { margin-bottom: .75rem; }
 .admin-signin .admin-actions { margin-top: .85rem; }
 .admin-signin .link-btn { justify-self: start; margin-bottom: 0; }
 .sign-in-options { margin-bottom: .65rem; }

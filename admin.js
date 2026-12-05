@@ -5,6 +5,7 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeS
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const labels = { placed: "Placed", accepted: "Order accepted", delivered: "Delivered" };
 let googleAvailable = false;
+let signInView = 0;
 let role = new URLSearchParams(location.search).get("role") === "admin" || /^\/admin(?:\.html)?$/.test(location.pathname) ? "admin" : "customer";
 let activePanel = "orders";
 let products = [];
@@ -40,25 +41,29 @@ function handleError(error) {
   message(error.message, true);
 }
 
-async function prepareGoogleSignIn() {
-  const requestedRole = role;
+async function prepareSignIn() {
+  const view = signInView;
   const status = await api("/api/auth/google");
-  if (role !== requestedRole) return;
+  if (view !== signInView) return;
   googleAvailable = role === "admin" ? status.adminAvailable : status.available;
-  byId("googleSignIn").hidden = false;
+  const emailAvailable = role === "customer" && status.emailAvailable;
+  byId("googleSignIn").hidden = !googleAvailable;
   byId("googleButton").disabled = !googleAvailable;
-  if (!status.available) message(role === "admin"
-    ? "Connect Supabase and Google to enable admin sign-in."
-    : "Account sign-in is unavailable right now. You can still order on WhatsApp from any product card.", true);
-  else if (!googleAvailable) message("Admin sign-in is waiting for an approved Google account.", true);
+  byId("emailSignIn").hidden = !emailAvailable;
+  if (!googleAvailable && !emailAvailable) {
+    message(role === "admin"
+      ? "Connect Supabase and Google and set an approved Google account to enable admin sign-in."
+      : "Account sign-in is unavailable right now. You can still order on WhatsApp from any product card.", true);
+  }
 }
 
 async function showSession() {
+  const view = signInView;
   const session = await api("/api/admin/session");
-  if (role !== "admin") return;
+  if (role !== "admin" || view !== signInView) return;
   byId("dashboard").hidden = !session.signedIn;
   byId("logout").hidden = !session.signedIn;
-  byId("googleSignIn").hidden = session.signedIn;
+  byId("googleSignIn").hidden = true;
   if (session.signedIn) return refreshPanel();
   products = [];
   orders = [];
@@ -66,15 +71,17 @@ async function showSession() {
   byId("adminProducts").replaceChildren();
   productForm.hidden = true;
   productForm.reset();
-  await prepareGoogleSignIn();
+  await prepareSignIn();
 }
 
 async function showCustomerSession() {
+  const view = signInView;
   const { customer } = await api("/api/customer/session");
-  if (role !== "customer") return;
-  byId("googleSignIn").hidden = Boolean(customer);
+  if (role !== "customer" || view !== signInView) return;
+  byId("googleSignIn").hidden = true;
+  byId("emailSignIn").hidden = true;
   byId("customerAccount").hidden = !customer;
-  if (!customer) return prepareGoogleSignIn();
+  if (!customer) return prepareSignIn();
   const next = new URLSearchParams(location.search).get("next");
   if (next === "checkout" || next === "orders") return location.replace(`/#${next}`);
   byId("customerIdentity").textContent = [customer.name, customer.email || customer.phone].filter(Boolean).join(" · ");
@@ -82,6 +89,7 @@ async function showCustomerSession() {
 
 function showRole(nextRole) {
   role = nextRole;
+  const view = ++signInView;
   googleAvailable = false;
   message();
   byId("customerRole").setAttribute("aria-pressed", String(role === "customer"));
@@ -91,10 +99,85 @@ function showRole(nextRole) {
   byId("dashboard").hidden = true;
   byId("logout").hidden = true;
   byId("customerAccount").hidden = true;
-  byId("googleSignIn").hidden = false;
+  byId("googleSignIn").hidden = true;
   byId("googleButton").disabled = true;
-  (role === "admin" ? showSession() : showCustomerSession()).catch(handleError);
+  byId("emailSignIn").hidden = true;
+  resetEmailSignIn();
+  (role === "admin" ? showSession() : showCustomerSession()).catch((error) => {
+    if (view === signInView) handleError(error);
+  });
 }
+
+const emailRequestForm = byId("emailRequestForm");
+const emailVerifyForm = byId("emailVerifyForm");
+let otpEmail = "";
+
+function resetEmailSignIn() {
+  otpEmail = "";
+  emailRequestForm.reset();
+  emailVerifyForm.reset();
+  emailRequestForm.hidden = false;
+  emailVerifyForm.hidden = true;
+  emailRequestForm.querySelector("button[type=submit]").disabled = false;
+  emailVerifyForm.querySelector("button[type=submit]").disabled = false;
+  byId("emailStartAgain").disabled = false;
+}
+
+emailRequestForm.onsubmit = async (event) => {
+  event.preventDefault();
+  if (role !== "customer" || byId("emailSignIn").hidden || emailRequestForm.hidden) return;
+  const view = signInView;
+  const button = emailRequestForm.querySelector("button[type=submit]");
+  const email = byId("signInEmail").value.trim();
+  if (button.disabled) return;
+  button.disabled = true;
+  message();
+  try {
+    await api("/api/auth/email/send", { email });
+    if (view !== signInView) return;
+    otpEmail = email;
+    emailRequestForm.hidden = true;
+    emailVerifyForm.hidden = false;
+    byId("emailCodeHint").textContent = `Check ${email} for your code, including the spam folder.`;
+    byId("emailCode").focus();
+  } catch (error) {
+    if (view === signInView) handleError(error);
+  } finally {
+    if (view === signInView) button.disabled = false;
+  }
+};
+
+emailVerifyForm.onsubmit = async (event) => {
+  event.preventDefault();
+  if (role !== "customer" || byId("emailSignIn").hidden || emailVerifyForm.hidden || !otpEmail) return;
+  const view = signInView;
+  const button = emailVerifyForm.querySelector("button[type=submit]");
+  const change = byId("emailStartAgain");
+  if (button.disabled) return;
+  button.disabled = true;
+  change.disabled = true;
+  message();
+  try {
+    await api("/api/auth/email/verify", { email: otpEmail, code: byId("emailCode").value });
+    if (view !== signInView) return;
+    await showCustomerSession();
+  } catch (error) {
+    if (view === signInView) handleError(error);
+  } finally {
+    if (view === signInView) {
+      button.disabled = false;
+      change.disabled = false;
+    }
+  }
+};
+
+byId("emailStartAgain").onclick = () => {
+  const email = otpEmail;
+  resetEmailSignIn();
+  byId("signInEmail").value = email;
+  byId("signInEmail").focus();
+  message();
+};
 
 byId("googleButton").onclick = async () => {
   if (!googleAvailable) return;

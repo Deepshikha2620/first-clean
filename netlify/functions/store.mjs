@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import seedProducts from "../../products.js";
 import values from "../../store-values.js";
 
@@ -10,6 +11,8 @@ const callbackPath = "/api/auth/google/callback/";
 const flowAge = 10 * 60;
 const sessionAge = 8 * 60 * 60;
 const hexToken = /^[a-f0-9]{64}$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const userIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const photoName = /^[a-f0-9]{32}\.(jpeg|png|webp)$/;
 const roleName = (value) => value === "admin" ? "admin" : "customer";
 const nextPage = (value) => ["checkout", "orders"].includes(value) ? value : "";
@@ -99,6 +102,8 @@ export function createSupabaseStore(env = process.env, send = fetch) {
   const adminEmail = (env.FIRST_CLEAN_ADMIN_EMAIL || "").trim().toLowerCase();
   const databaseReady = Boolean(site && project && secret?.startsWith("sb_secret_"));
   const loginReady = Boolean(databaseReady && publishable?.startsWith("sb_publishable_"));
+  const googleReady = loginReady && env.FIRST_CLEAN_GOOGLE_SIGN_IN !== "0";
+  const emailReady = loginReady && env.FIRST_CLEAN_EMAIL_OTP === "1";
   const secure = site?.startsWith("https:") ? "; Secure" : "";
 
   function cookie(name, value, { path = "/api", age = sessionAge, sameSite = "Strict" } = {}) {
@@ -145,7 +150,7 @@ export function createSupabaseStore(env = process.env, send = fetch) {
   }
 
   function googleStart(input) {
-    if (!loginReady) fail(503, "Google sign-in is waiting for Supabase configuration.");
+    if (!googleReady) fail(503, "Google sign-in is unavailable right now.");
     const role = roleName(input.role);
     if (role === "admin" && !adminEmail) fail(503, "The admin Google account has not been configured.");
     const state = randomBytes(16).toString("hex");
@@ -162,7 +167,7 @@ export function createSupabaseStore(env = process.env, send = fetch) {
   }
 
   async function googleCallback(req, url) {
-    const flight = loginReady ? openPayload(cookieValue(req, "fc_google_flow")) : null;
+    const flight = googleReady ? openPayload(cookieValue(req, "fc_google_flow")) : null;
     const role = roleName(flight?.role);
     const next = nextPage(flight?.next);
     const cookies = [cookie("fc_google_flow", "", { path: callbackPath.slice(0, -1), age: 0, sameSite: "Lax" })];
@@ -186,12 +191,9 @@ export function createSupabaseStore(env = process.env, send = fetch) {
       const email = user?.email?.toLowerCase();
       const confirmedGoogle = user?.identities?.some((identity) => identity.provider === "google"
         && identity.identity_data?.email_verified === true && identity.identity_data.email?.toLowerCase() === email);
-      if (!email || !user.email_confirmed_at || !confirmedGoogle || !/^[0-9a-f-]{36}$/i.test(user.id || "")) return back("failed");
+      if (!email || !user.email_confirmed_at || !confirmedGoogle || !userIdPattern.test(user.id || "")) return back("failed");
       if (role === "admin" && email !== adminEmail) return back("admin");
-      const token = randomBytes(32).toString("hex");
-      const name = String(user.user_metadata?.full_name || user.user_metadata?.name || "").trim().slice(0, 60);
-      await rpc("create_session", { role, id: user.id, email, name, session: hash(token), previous: sessionKey(req, role) });
-      cookies.push(cookie(`fc_${role}`, token, { path: role === "admin" ? "/api/admin" : "/api" }));
+      cookies.push(await createSession(req, role, user, email));
       const destination = role === "admin" ? "/admin" : next ? `/#${next}` : "/signin";
       const headers = new Headers({ Location: site + destination, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
       for (const value of cookies) headers.append("Set-Cookie", value);
@@ -201,16 +203,55 @@ export function createSupabaseStore(env = process.env, send = fetch) {
     }
   }
 
-  return async function store(req) {
+  async function createSession(req, role, user, email) {
+    const token = randomBytes(32).toString("hex");
+    const name = String(user.user_metadata?.full_name || user.user_metadata?.name || "").trim().slice(0, 60);
+    await rpc("create_session", { role, id: user.id, email, name, session: hash(token), previous: sessionKey(req, role) });
+    return cookie(`fc_${role}`, token, { path: role === "admin" ? "/api/admin" : "/api" });
+  }
+
+  async function emailOtp(req, clientIp, verify) {
+    if (!emailReady) fail(503, "Email code sign-in is unavailable right now.");
+    const input = await readJson(req);
+    const email = textField(input.email, "email address", 254).toLowerCase();
+    if (!emailPattern.test(email)) fail(400, "Enter a valid email address.");
+
+    const token = verify ? textField(input.code, "six-digit code", 6) : "";
+    if (verify && !/^\d{6}$/.test(token)) fail(400, "Enter the six-digit code from your email.");
+    const headers = { apikey: secret, "Content-Type": "application/json" };
+    if (isIP(clientIp || "")) headers["Sb-Forwarded-For"] = clientIp;
+    const response = await send(`${project}/auth/v1/${verify ? "verify" : "otp"}`, {
+      method: "POST", headers, signal: AbortSignal.timeout(12000),
+      body: JSON.stringify(verify ? { email, token, type: "email" } : { email, create_user: true })
+    });
+    if (response.status === 429) fail(429, "Too many attempts. Wait a minute and try again.");
+    if (!response.ok) {
+      if (verify && [400, 401, 403, 422].includes(response.status)) fail(400, "That code is incorrect or expired. Check it or request a new code.");
+      fail(503, "Email sign-in is temporarily unavailable. Please try again later.");
+    }
+    if (!verify) return json({ sent: true });
+
+    const { user } = await response.json();
+    if (!user?.email_confirmed_at || user.email?.toLowerCase() !== email || !userIdPattern.test(user.id || "")) {
+      fail(400, "That code could not be verified. Please request a new code.");
+    }
+    return json({ signedIn: true }, 200, [await createSession(req, "customer", user, email)]);
+  }
+
+  return async function store(req, context) {
     const url = new URL(req.url);
     const route = `${req.method} ${url.pathname}`;
     try {
-      if (route === "GET /api/auth/google") return json({ available: loginReady, adminAvailable: loginReady && Boolean(adminEmail) });
+      if (route === "GET /api/auth/google") {
+        return json({ available: googleReady, adminAvailable: googleReady && Boolean(adminEmail), emailAvailable: emailReady });
+      }
       if (req.method === "POST" && (!site || url.origin !== site || req.headers.get("origin") !== site || req.headers.get("sec-fetch-site") === "cross-site")) {
         fail(403, "Open the store directly to continue.");
       }
       if (route === "POST /api/auth/google/start") return googleStart(await readJson(req));
       if (req.method === "GET" && url.origin === site && url.pathname.startsWith(callbackPath)) return googleCallback(req, url);
+      if (route === "POST /api/auth/email/send") return await emailOtp(req, context?.ip, false);
+      if (route === "POST /api/auth/email/verify") return await emailOtp(req, context?.ip, true);
 
       const customer = { session: sessionKey(req, "customer") };
       const admin = { session: sessionKey(req, "admin") };

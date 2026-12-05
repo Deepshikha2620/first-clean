@@ -24,10 +24,27 @@
       <button type="button" id="customerRole" class="orders-btn" aria-pressed="true">Customer</button>
       <button type="button" id="adminRole" class="orders-btn" aria-pressed="false">Admin</button>
     </div>
-    <section id="googleSignIn" class="admin-panel admin-signin" aria-labelledby="googleTitle">
+    <section id="googleSignIn" class="admin-panel admin-signin" aria-labelledby="googleTitle" hidden>
       <h2 id="googleTitle">Use your Google account</h2>
       <p class="small" id="googleHint">Sign in to save and track your orders.</p>
       <button type="button" class="btn btn-green" id="googleButton" disabled>Continue with Google</button>
+    </section>
+    <section id="emailSignIn" class="admin-panel admin-signin" aria-labelledby="emailTitle" hidden>
+      <h2 id="emailTitle">Sign in with an email code</h2>
+      <form id="emailRequestForm" class="admin-form">
+        <label>Email address
+          <input id="signInEmail" type="email" name="email" autocomplete="email" maxlength="254" required>
+        </label>
+        <button class="btn btn-green" type="submit">Send code</button>
+      </form>
+      <form id="emailVerifyForm" class="admin-form" hidden>
+        <p id="emailCodeHint" class="small"></p>
+        <label>Six-digit code
+          <input id="emailCode" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        </label>
+        <button class="btn btn-green" type="submit">Verify and sign in</button>
+        <button id="emailStartAgain" class="link-btn" type="button">Change email or resend code</button>
+      </form>
     </section>
     <section id="customerAccount" class="admin-panel admin-signin" aria-labelledby="customerAccountTitle" hidden>
       <h2 id="customerAccountTitle">Your account</h2>

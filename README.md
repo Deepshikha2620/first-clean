@@ -2,13 +2,23 @@
 
 First Clean supports Cash on Delivery from any product card or from the cart. Checkout opens a prefilled message to First Clean in WhatsApp and generates a printable receipt. The customer presses **Send** in WhatsApp.
 
-Guest checkout creates a WhatsApp request with a reference number. First Clean confirms availability and delivery in the chat. Once Google sign-in through Supabase is configured, signed-in checkout also saves orders in **My Orders**. The administrator's approved Google account can manage products, stock and the status of saved orders.
+Guest checkout creates a WhatsApp request with a reference number. First Clean confirms availability and delivery in the chat. Customers can sign in with a six-digit email code or Google to save orders in **My Orders**. The administrator's approved Google account can manage products, stock and the status of saved orders.
 
-## Connect Supabase and Google
+## Connect Supabase
 
-1. Create a Supabase project and run [`supabase/migrations/20261205000100_first_clean_store.sql`](supabase/migrations/20261205000100_first_clean_store.sql) in its SQL Editor. The first catalog request copies in the products from `products.js`. Use Admin for later edits.
-2. In Google Cloud, create a web OAuth client. Add `https://YOUR-PROJECT.supabase.co/auth/v1/callback` as an authorized redirect URI. Enter that client's ID and secret in the Google sign-in provider settings in Supabase. For public access, configure the Google app audience for your customers. [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-3. In Supabase Auth URL Configuration, set Site URL to `https://first-clean.netlify.app`. Add `https://first-clean.netlify.app/api/auth/google/callback/*` to Redirect URLs. The wildcard covers the random identifier for each sign-in attempt. [Supabase redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
+Create a Supabase project and run [`supabase/migrations/20261205000100_first_clean_store.sql`](supabase/migrations/20261205000100_first_clean_store.sql) in its SQL Editor. The first catalog request copies in the products from `products.js`. Use Admin for later edits. In Supabase Auth URL Configuration, set Site URL to `https://first-clean.netlify.app`.
+
+### Enable customer email codes
+
+1. Add a sender in an email service such as Brevo and create an SMTP key. The Brevo Free plan includes up to 300 emails per day. [Brevo Free plan](https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans) · [Brevo SMTP setup](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP)
+2. In Supabase Auth, enable **Email**, **Confirm email** and new user signups. Enable custom SMTP with the verified sender and email service credentials. For Brevo use host `smtp-relay.brevo.com`, port `587`, your Brevo SMTP login and your SMTP key. The built-in Supabase email service only delivers to project team members. [Supabase custom SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp)
+3. Edit both **Confirm sign up** and **Magic link or OTP** email templates. Use a subject like `Your First Clean sign-in code` and a body such as `<p>Your First Clean sign-in code is <strong>{{ .Token }}</strong>.</p>`. Set the email OTP length to **6**. Enable IP forwarding in Auth Rate Limits so Supabase can apply per-client Auth limits. [Supabase email OTP setup](https://supabase.com/docs/guides/auth/auth-email-passwordless#with-otp) · [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+4. Add `FIRST_CLEAN_EMAIL_OTP=1` in Netlify for Functions and redeploy. Verify first-time and returning customer sign-in with an inbox outside the Supabase team.
+
+### Enable Google sign-in for customers and admins
+
+1. In Google Cloud, create a web OAuth client. Add `https://YOUR-PROJECT.supabase.co/auth/v1/callback` as an authorized redirect URI. Enter the client's ID and secret in the Google provider settings in Supabase. For public access, configure the Google app audience for your customers. [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+2. In Supabase Auth URL Configuration, add `https://first-clean.netlify.app/api/auth/google/callback/*` to Redirect URLs. The wildcard covers the random identifier for each sign-in attempt. [Supabase redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
 
 ## Deploy on Netlify
 
@@ -20,9 +30,11 @@ Connect this repository's `main` branch. Netlify publishes `public/`, routes `/s
 | `SUPABASE_PUBLISHABLE_KEY` | Project publishable key beginning `sb_publishable_` |
 | `SUPABASE_SECRET_KEY` | Project backend key beginning `sb_secret_` |
 | `FIRST_CLEAN_ADMIN_EMAIL` | The Google account approved to use Admin |
+| `FIRST_CLEAN_EMAIL_OTP` | Set to `1` after setting up email delivery and code templates |
+| `FIRST_CLEAN_GOOGLE_SIGN_IN` | Set to `0` if deploying email sign-in before Google setup |
 | `FIRST_CLEAN_ORIGIN` | Optional. Defaults to `https://first-clean.netlify.app` |
 
-Keep the Supabase secret key in Netlify's environment settings. Keep the Google OAuth client secret in Supabase. To verify setup, open `/api/auth/google`, then test a customer order and confirm that it appears in both My Orders and the admin dashboard.
+Keep the Supabase secret key in Netlify's environment settings. Keep the SMTP credentials and Google OAuth client secret in Supabase. The `/api/auth/google` endpoint reports which methods the deployment is configured to offer. Once both customer and admin sign-in are set up, test an order and confirm that it appears in **My Orders** and the admin dashboard.
 
 ## Local preview
 
