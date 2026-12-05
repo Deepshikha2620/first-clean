@@ -8,6 +8,9 @@
 .admin-signin h2 { margin-bottom: .75rem; }
 .admin-signin .admin-actions { margin-top: .85rem; }
 .admin-signin .link-btn { justify-self: start; margin-bottom: 0; }
+#codeChannels { margin: 0 0 .85rem; }
+#codeChannels[hidden] { display: none; }
+#codeChannels [aria-pressed="true"] { background: var(--teal-dark); color: var(--white); }
 .sign-in-options { margin-bottom: .65rem; }
 .admin-form { display: grid; gap: .85rem; align-content: start; }
 .admin-form[hidden], .admin-form label[hidden] { display: none; }

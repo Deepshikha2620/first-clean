@@ -47,10 +47,13 @@ async function prepareSignIn() {
   if (view !== signInView) return;
   googleAvailable = role === "admin" ? status.adminAvailable : status.available;
   const emailAvailable = role === "customer" && status.emailAvailable;
+  const phoneAvailable = role === "customer" && status.phoneAvailable;
   byId("googleSignIn").hidden = !googleAvailable;
   byId("googleButton").disabled = !googleAvailable;
-  byId("emailSignIn").hidden = !emailAvailable;
-  if (!googleAvailable && !emailAvailable) {
+  byId("codeSignIn").hidden = !emailAvailable && !phoneAvailable;
+  byId("codeChannels").hidden = !emailAvailable || !phoneAvailable;
+  if (phoneAvailable || emailAvailable) showCodeChannel(phoneAvailable ? "phone" : "email");
+  if (!googleAvailable && !emailAvailable && !phoneAvailable) {
     message(role === "admin"
       ? "Connect Supabase and Google and set an approved Google account to enable admin sign-in."
       : "Account sign-in is unavailable right now. You can still order on WhatsApp from your cart.", true);
@@ -79,7 +82,7 @@ async function showCustomerSession() {
   const { customer } = await api("/api/customer/session");
   if (role !== "customer" || view !== signInView) return;
   byId("googleSignIn").hidden = true;
-  byId("emailSignIn").hidden = true;
+  byId("codeSignIn").hidden = true;
   byId("customerAccount").hidden = !customer;
   if (!customer) return prepareSignIn();
   const next = new URLSearchParams(location.search).get("next");
@@ -101,81 +104,174 @@ function showRole(nextRole) {
   byId("customerAccount").hidden = true;
   byId("googleSignIn").hidden = true;
   byId("googleButton").disabled = true;
-  byId("emailSignIn").hidden = true;
-  resetEmailSignIn();
+  byId("codeSignIn").hidden = true;
+  resetCodeSignIn();
   (role === "admin" ? showSession() : showCustomerSession()).catch((error) => {
     if (view === signInView) handleError(error);
   });
 }
 
-const emailRequestForm = byId("emailRequestForm");
-const emailVerifyForm = byId("emailVerifyForm");
-let otpEmail = "";
+const codeRequestForm = byId("codeRequestForm");
+const codeVerifyForm = byId("codeVerifyForm");
+const codeSendButton = codeRequestForm.querySelector("button[type=submit]");
+const codeVerifyButton = codeVerifyForm.querySelector("button[type=submit]");
+const mobileInput = byId("signInMobile");
+const emailInput = byId("signInEmail");
+let codeChannel = "email";
+let codeView = 0;
+let codeDestination = "";
+let captchaLoading;
+let captchaWidget = null;
 
-function resetEmailSignIn() {
-  otpEmail = "";
-  emailRequestForm.reset();
-  emailVerifyForm.reset();
-  emailRequestForm.hidden = false;
-  emailVerifyForm.hidden = true;
-  emailRequestForm.querySelector("button[type=submit]").disabled = false;
-  emailVerifyForm.querySelector("button[type=submit]").disabled = false;
-  byId("emailStartAgain").disabled = false;
+function loadPhoneCaptcha() {
+  if (captchaWidget !== null) return Promise.resolve(captchaWidget);
+  if (!captchaLoading) {
+    captchaLoading = api("/api/auth/phone/captcha").then(async ({ siteKey }) => {
+      if (!window.grecaptcha?.render) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          const timer = setTimeout(() => finish(false), 15000);
+          function finish(loaded) {
+            clearTimeout(timer);
+            delete window.firstCleanCaptchaReady;
+            if (loaded) resolve();
+            else {
+              script.remove();
+              reject(new Error("The verification check could not load. Try again."));
+            }
+          }
+          window.firstCleanCaptchaReady = () => finish(true);
+          script.onerror = () => finish(false);
+          script.src = "https://www.google.com/recaptcha/api.js?onload=firstCleanCaptchaReady&render=explicit";
+          document.head.append(script);
+        });
+      }
+      captchaWidget = window.grecaptcha.render("phoneCaptcha", { sitekey: siteKey, size: "compact" });
+      return captchaWidget;
+    }).finally(() => { captchaLoading = null; });
+  }
+  return captchaLoading;
 }
 
-emailRequestForm.onsubmit = async (event) => {
-  event.preventDefault();
-  if (role !== "customer" || byId("emailSignIn").hidden || emailRequestForm.hidden) return;
-  const view = signInView;
-  const button = emailRequestForm.querySelector("button[type=submit]");
-  const email = byId("signInEmail").value.trim();
-  if (button.disabled) return;
-  button.disabled = true;
-  message();
-  try {
-    await api("/api/auth/email/send", { email });
-    if (view !== signInView) return;
-    otpEmail = email;
-    emailRequestForm.hidden = true;
-    emailVerifyForm.hidden = false;
-    byId("emailCodeHint").textContent = `Check ${email} for your code, including the spam folder.`;
-    byId("emailCode").focus();
-  } catch (error) {
-    if (view === signInView) handleError(error);
-  } finally {
-    if (view === signInView) button.disabled = false;
+function resetCodeSignIn() {
+  codeView++;
+  codeDestination = "";
+  codeRequestForm.reset();
+  codeVerifyForm.reset();
+  codeRequestForm.hidden = false;
+  codeVerifyForm.hidden = true;
+  codeSendButton.disabled = false;
+  codeVerifyButton.disabled = false;
+  byId("codeStartAgain").disabled = false;
+  byId("mobileChannel").disabled = false;
+  byId("emailChannel").disabled = false;
+  if (captchaWidget !== null) window.grecaptcha.reset(captchaWidget);
+}
+
+function showCodeChannel(channel) {
+  codeChannel = channel;
+  resetCodeSignIn();
+  const mobile = channel === "phone";
+  byId("codeTitle").textContent = mobile ? "Sign in or register with mobile" : "Sign in with an email code";
+  byId("mobileChannel").setAttribute("aria-pressed", String(mobile));
+  byId("emailChannel").setAttribute("aria-pressed", String(!mobile));
+  byId("mobileLabel").hidden = !mobile;
+  byId("mobileHint").hidden = !mobile;
+  byId("phoneCaptcha").hidden = !mobile;
+  byId("emailLabel").hidden = mobile;
+  mobileInput.disabled = !mobile;
+  emailInput.disabled = mobile;
+  codeSendButton.textContent = mobile ? "Text me a code" : "Send email code";
+  if (mobile) {
+    const view = codeView;
+    loadPhoneCaptcha().catch((error) => {
+      if (view === codeView) handleError(error);
+    });
   }
+}
+
+byId("mobileChannel").onclick = () => {
+  if (codeChannel !== "phone") { message(); showCodeChannel("phone"); }
+};
+byId("emailChannel").onclick = () => {
+  if (codeChannel !== "email") { message(); showCodeChannel("email"); }
 };
 
-emailVerifyForm.onsubmit = async (event) => {
+codeRequestForm.onsubmit = async (event) => {
   event.preventDefault();
-  if (role !== "customer" || byId("emailSignIn").hidden || emailVerifyForm.hidden || !otpEmail) return;
-  const view = signInView;
-  const button = emailVerifyForm.querySelector("button[type=submit]");
-  const change = byId("emailStartAgain");
-  if (button.disabled) return;
-  button.disabled = true;
-  change.disabled = true;
+  if (role !== "customer" || byId("codeSignIn").hidden || codeRequestForm.hidden || codeSendButton.disabled) return;
+  const view = codeView;
+  const channel = codeChannel;
+  const mobile = channel === "phone";
+  const destination = (mobile ? mobileInput : emailInput).value.trim();
+  codeSendButton.disabled = true;
+  byId("mobileChannel").disabled = true;
+  byId("emailChannel").disabled = true;
   message();
   try {
-    await api("/api/auth/email/verify", { email: otpEmail, code: byId("emailCode").value });
-    if (view !== signInView) return;
-    await showCustomerSession();
+    let details = { email: destination };
+    if (mobile) {
+      const widget = await loadPhoneCaptcha();
+      if (view !== codeView) return;
+      const captcha = window.grecaptcha.getResponse(widget);
+      if (!captcha) throw new Error("Complete the verification check before requesting a text code.");
+      details = { phone: destination, captcha };
+    }
+    await api(`/api/auth/${channel}/send`, details);
+    if (view !== codeView) return;
+    codeDestination = destination;
+    codeRequestForm.hidden = true;
+    codeVerifyForm.hidden = false;
+    byId("codeHint").textContent = mobile
+      ? `Enter the code we sent to +91 ${destination}.`
+      : `Check ${destination} for your code, including the spam folder.`;
+    byId("signInCode").focus();
   } catch (error) {
-    if (view === signInView) handleError(error);
+    if (view === codeView) handleError(error);
   } finally {
-    if (view === signInView) {
-      button.disabled = false;
-      change.disabled = false;
+    if (view === codeView) {
+      if (mobile && captchaWidget !== null) window.grecaptcha.reset(captchaWidget);
+      codeSendButton.disabled = false;
+      byId("mobileChannel").disabled = false;
+      byId("emailChannel").disabled = false;
     }
   }
 };
 
-byId("emailStartAgain").onclick = () => {
-  const email = otpEmail;
-  resetEmailSignIn();
-  byId("signInEmail").value = email;
-  byId("signInEmail").focus();
+codeVerifyForm.onsubmit = async (event) => {
+  event.preventDefault();
+  if (role !== "customer" || byId("codeSignIn").hidden || codeVerifyForm.hidden || !codeDestination || codeVerifyButton.disabled) return;
+  const view = codeView;
+  const code = byId("signInCode").value;
+  const details = codeChannel === "phone" ? { code } : { email: codeDestination, code };
+  const change = byId("codeStartAgain");
+  codeVerifyButton.disabled = true;
+  change.disabled = true;
+  byId("mobileChannel").disabled = true;
+  byId("emailChannel").disabled = true;
+  message();
+  try {
+    await api(`/api/auth/${codeChannel}/verify`, details);
+    if (view !== codeView) return;
+    await showCustomerSession();
+  } catch (error) {
+    if (view === codeView) handleError(error);
+  } finally {
+    if (view === codeView) {
+      codeVerifyButton.disabled = false;
+      change.disabled = false;
+      byId("mobileChannel").disabled = false;
+      byId("emailChannel").disabled = false;
+    }
+  }
+};
+
+byId("codeStartAgain").onclick = () => {
+  const destination = codeDestination;
+  const input = codeChannel === "phone" ? mobileInput : emailInput;
+  resetCodeSignIn();
+  input.value = destination;
+  input.focus();
   message();
 };
 

@@ -8,11 +8,13 @@ export const config = { path: ["/api/*", "/media/*"] };
 const { fail, textField, orderAddress, catalogVariants, photoFile } = values;
 const siteDefault = "https://first-clean.netlify.app";
 const callbackPath = "/api/auth/google/callback/";
+const phonePath = "/api/auth/phone/";
 const flowAge = 10 * 60;
 const sessionAge = 8 * 60 * 60;
 const hexToken = /^[a-f0-9]{64}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const userIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const indianMobile = /^\+91[6-9]\d{9}$/;
 const photoName = /^[a-f0-9]{32}\.(jpeg|png|webp)$/;
 const roleName = (value) => value === "admin" ? "admin" : "customer";
 const nextPage = (value) => ["checkout", "orders"].includes(value) ? value : "";
@@ -104,6 +106,10 @@ export function createSupabaseStore(env = process.env, send = fetch) {
   const loginReady = Boolean(databaseReady && publishable?.startsWith("sb_publishable_"));
   const googleReady = loginReady && env.FIRST_CLEAN_GOOGLE_SIGN_IN !== "0";
   const emailReady = loginReady && env.FIRST_CLEAN_EMAIL_OTP === "1";
+  const firebaseKey = env.FIREBASE_SMS_API_KEY;
+  const firebaseProject = env.FIREBASE_SMS_PROJECT_ID;
+  const phoneReady = Boolean(databaseReady && env.FIRST_CLEAN_FIREBASE_SMS === "1"
+    && /^[a-zA-Z0-9_-]{30,80}$/.test(firebaseKey || "") && /^[a-z0-9-]{6,30}$/.test(firebaseProject || ""));
   const secure = site?.startsWith("https:") ? "; Secure" : "";
 
   function cookie(name, value, { path = "/api", age = sessionAge, sameSite = "Strict" } = {}) {
@@ -115,39 +121,42 @@ export function createSupabaseStore(env = process.env, send = fetch) {
     return hexToken.test(token) ? hash(token) : null;
   }
 
-  function startPayload(flow) {
+  function startPayload(flow, purpose = "google") {
     const payload = Buffer.from(JSON.stringify(flow)).toString("base64url");
-    return `${payload}.${flowSignature(payload)}`;
+    return `${payload}.${flowSignature(payload, purpose)}`;
   }
 
-  function openPayload(value) {
+  function openPayload(value, purpose = "google") {
     const [payload, signature] = value.split(".");
-    if (!payload || !/^[a-zA-Z0-9_-]{43}$/.test(signature || "") || payload.length > 1000) return null;
-    const signed = flowSignature(payload);
+    const maxPayload = purpose === "google" ? 1000 : 3500;
+    if (!payload || !/^[a-zA-Z0-9_-]{43}$/.test(signature || "") || payload.length > maxPayload) return null;
+    const signed = flowSignature(payload, purpose);
     if (!timingSafeEqual(Buffer.from(signed), Buffer.from(signature))) return null;
     try { return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")); }
     catch { return null; }
   }
 
-  function flowSignature(encoded) {
-    return createHmac("sha256", secret).update(`google-flow:${encoded}`).digest("base64url");
+  function flowSignature(encoded, purpose) {
+    return createHmac("sha256", secret).update(`${purpose}-flow:${encoded}`).digest("base64url");
   }
 
-  async function rpc(action, args = {}) {
+  async function rpc(action, args = {}, procedure = "first_clean_store") {
     if (!databaseReady) fail(503, "Online sign-in and checkout are waiting for Supabase configuration.", "backend_unavailable");
-    const response = await send(`${project}/rest/v1/rpc/first_clean_store`, {
+    const response = await send(`${project}/rest/v1/rpc/${procedure}`, {
       method: "POST", headers: { apikey: secret, "Content-Type": "application/json" },
       body: JSON.stringify({ p_action: action, p_data: { ...args, adminEmail } }), signal: AbortSignal.timeout(12000)
     });
     const result = await response.json();
     if (!response.ok) {
-      if (["PT400", "PT401", "PT403", "PT404", "PT409"].includes(result?.code)) {
+      if (["PT400", "PT401", "PT403", "PT404", "PT409", "PT429"].includes(result?.code)) {
         fail(Number(result.code.slice(2)), result.message, result.details === "catalog_changed" ? result.details : undefined);
       }
       fail(503, "The Supabase store is unavailable. Check that its database migration has been applied.", "backend_unavailable");
     }
     return result;
   }
+
+  const phoneRpc = (action, args) => rpc(action, args, "first_clean_phone_store");
 
   function googleStart(input) {
     if (!googleReady) fail(503, "Google sign-in is unavailable right now.");
@@ -238,12 +247,85 @@ export function createSupabaseStore(env = process.env, send = fetch) {
     return json({ signedIn: true }, 200, [await createSession(req, "customer", user, email)]);
   }
 
+  async function firebase(endpoint, data) {
+    const url = new URL(`https://identitytoolkit.googleapis.com/v1/${endpoint}`);
+    url.searchParams.set("key", firebaseKey);
+    const response = await send(url.href, {
+      method: data ? "POST" : "GET",
+      headers: { "Content-Type": "application/json", Origin: site, Referer: site + "/" },
+      body: data ? JSON.stringify(data) : undefined, signal: AbortSignal.timeout(12000), redirect: "error"
+    });
+    return { ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) };
+  }
+
+  async function phoneCaptcha() {
+    if (!phoneReady) fail(503, "Mobile sign-in is unavailable right now.");
+    const result = await firebase("recaptchaParams");
+    const { recaptchaSiteKey } = result.data;
+    if (!result.ok || typeof recaptchaSiteKey !== "string" || !/^[a-zA-Z0-9_-]{20,128}$/.test(recaptchaSiteKey)) {
+      fail(503, "Could not load the mobile verification check. Try again later.");
+    }
+    return json({ siteKey: recaptchaSiteKey });
+  }
+
+  async function sendPhoneCode(req) {
+    if (!phoneReady) fail(503, "Mobile sign-in is unavailable right now.");
+    const input = await readJson(req);
+    const phoneNumber = `+91${textField(input.phone, "mobile number", 10)}`;
+    if (!indianMobile.test(phoneNumber)) fail(400, "Enter a valid 10-digit Indian mobile number.");
+    const recaptchaToken = textField(input.captcha, "verification check", 6000);
+    const reservation = randomBytes(32).toString("hex");
+    const phoneKey = createHmac("sha256", secret).update(`sms-quota:${phoneNumber}`).digest("hex");
+    await phoneRpc("reserve_sms", { reservation, phoneKey });
+    const result = await firebase("accounts:sendVerificationCode", { phoneNumber, recaptchaToken });
+    if (!result.ok) {
+      const error = String(result.data.error?.message || "").split(" : ")[0];
+      if (["CAPTCHA_CHECK_FAILED", "INVALID_APP_CREDENTIAL", "MISSING_APP_CREDENTIAL", "INVALID_RECAPTCHA_TOKEN"].includes(error)) {
+        await phoneRpc("release_sms", { reservation });
+        fail(400, "The verification check expired or failed. Complete it again and retry.");
+      }
+      if (result.status === 429 || ["QUOTA_EXCEEDED", "TOO_MANY_ATTEMPTS_TRY_LATER"].includes(error)) {
+        fail(429, "SMS is temporarily limited. Try again later or use another sign-in option.");
+      }
+      fail(503, "The store could not send a text code. Try again later or use another sign-in option.");
+    }
+    const { sessionInfo } = result.data;
+    if (typeof sessionInfo !== "string" || !sessionInfo) fail(502, "Mobile verification could not start.");
+    const flow = startPayload({ sessionInfo, phoneNumber, expires: Date.now() + flowAge * 1000 }, "phone");
+    if (flow.length > 3550) fail(502, "Mobile verification could not start.");
+    return json({ sent: true }, 200, [cookie("fc_phone_flow", flow, { path: phonePath, age: flowAge })]);
+  }
+
+  async function verifyPhoneCode(req) {
+    if (!phoneReady) fail(503, "Mobile sign-in is unavailable right now.");
+    const flow = openPayload(cookieValue(req, "fc_phone_flow"), "phone");
+    if (!flow || flow.expires <= Date.now()) fail(400, "This request expired. Request a new text code.");
+    const input = await readJson(req);
+    const code = textField(input.code, "six-digit code", 6);
+    if (!/^\d{6}$/.test(code)) fail(400, "Enter the six-digit code from your text message.");
+    const result = await firebase("accounts:signInWithPhoneNumber", { sessionInfo: flow.sessionInfo, code });
+    if (result.status === 429) fail(429, "Too many attempts. Please wait and try again.");
+    if (!result.ok) fail(400, "That code is incorrect or expired. Check it or request a new code.");
+    const { localId, phoneNumber } = result.data;
+    if (typeof localId !== "string" || !localId || localId.length > 128 || phoneNumber !== flow.phoneNumber) {
+      fail(400, "That code could not be verified. Please request a new code.");
+    }
+    const token = randomBytes(32).toString("hex");
+    await phoneRpc("create_session", {
+      identity: `${firebaseProject}:${localId}`, phone: phoneNumber.slice(3),
+      session: hash(token), previous: sessionKey(req, "customer")
+    });
+    return json({ signedIn: true }, 200, [
+      cookie("fc_customer", token), cookie("fc_phone_flow", "", { path: phonePath, age: 0 })
+    ]);
+  }
+
   return async function store(req, context) {
     const url = new URL(req.url);
     const route = `${req.method} ${url.pathname}`;
     try {
       if (route === "GET /api/auth/google") {
-        return json({ available: googleReady, adminAvailable: googleReady && Boolean(adminEmail), emailAvailable: emailReady });
+        return json({ available: googleReady, adminAvailable: googleReady && Boolean(adminEmail), emailAvailable: emailReady, phoneAvailable: phoneReady });
       }
       if (req.method === "POST" && (!site || url.origin !== site || req.headers.get("origin") !== site || req.headers.get("sec-fetch-site") === "cross-site")) {
         fail(403, "Open the store directly to continue.");
@@ -252,11 +334,18 @@ export function createSupabaseStore(env = process.env, send = fetch) {
       if (req.method === "GET" && url.origin === site && url.pathname.startsWith(callbackPath)) return googleCallback(req, url);
       if (route === "POST /api/auth/email/send") return await emailOtp(req, context?.ip, false);
       if (route === "POST /api/auth/email/verify") return await emailOtp(req, context?.ip, true);
+      if (route === "GET /api/auth/phone/captcha") return await phoneCaptcha();
+      if (route === "POST /api/auth/phone/send") return await sendPhoneCode(req);
+      if (route === "POST /api/auth/phone/verify") return await verifyPhoneCode(req);
 
       const customer = { session: sessionKey(req, "customer") };
       const admin = { session: sessionKey(req, "admin") };
       if (route === "GET /api/products") return json({ products: databaseReady ? await rpc("catalog", { seed: seedProducts }) : seedProducts });
-      if (route === "GET /api/customer/session") return json(customer.session ? await rpc("customer_session", customer) : { customer: null });
+      if (route === "GET /api/customer/session") {
+        return json(customer.session
+          ? await (phoneReady ? phoneRpc("customer_session", customer) : rpc("customer_session", customer))
+          : { customer: null });
+      }
       if (route === "GET /api/admin/session") return json(admin.session ? await rpc("admin_session", admin) : { signedIn: false });
       if (route === "POST /api/customer/logout" || route === "POST /api/admin/logout") {
         const role = url.pathname.split("/")[2];

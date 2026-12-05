@@ -2,11 +2,20 @@
 
 Customers add products to their cart for Cash on Delivery. Checkout opens a prefilled message to First Clean in WhatsApp and generates a printable receipt. The customer presses **Send** in WhatsApp.
 
-Guest checkout creates a WhatsApp request with a reference number. First Clean confirms availability and delivery in the chat. Customers can sign in with a six-digit email code or Google to save orders in **My Orders**. The administrator's approved Google account can manage products, stock and the status of saved orders.
+Guest checkout creates a WhatsApp request with a reference number. First Clean confirms availability and delivery in the chat. Customers can register or sign in with a mobile number, an email code or Google to save orders in **My Orders**. The administrator's approved Google account can manage products, stock and the status of saved orders.
 
 ## Connect Supabase
 
 Create a Supabase project and run [`supabase/migrations/20261205000100_first_clean_store.sql`](supabase/migrations/20261205000100_first_clean_store.sql) in its SQL Editor. The first catalog request copies in the products from `products.js`. Use Admin for later edits. In Supabase Auth URL Configuration, set Site URL to `https://first-clean.netlify.app`.
+
+### Enable customer mobile registration and SMS sign-in
+
+1. Apply [`supabase/migrations/20261205000200_first_clean_mobile_sign_in.sql`](supabase/migrations/20261205000200_first_clean_mobile_sign_in.sql) after the base store migration.
+2. In a dedicated Firebase project for First Clean, enable **Authentication → Phone**, authorize `first-clean.netlify.app`, and allow India under **Authentication → Settings → SMS region policy**. Production SMS requires a linked Blaze billing account. Google lists the first 10 SMS per day at no charge. Additional SMS to India cost US$0.07 each. Use a fictional number in a separate development project to test without sending SMS. [Firebase phone setup](https://firebase.google.com/docs/auth/web/phone-auth) · [Google SMS pricing](https://cloud.google.com/identity-platform/pricing)
+3. Set `FIREBASE_SMS_PROJECT_ID` and `FIREBASE_SMS_API_KEY` in Netlify for Functions. Use a key restricted to the Identity Toolkit API and used only by the store server. Keep Firebase Auth keys out of the browser and use the project exclusively for the store's SMS flow. The browser uses Firebase's public reCAPTCHA site key.
+4. Set `FIRST_CLEAN_FIREBASE_SMS=1` in Netlify and redeploy. Verify **Sign in or register with mobile** on `/signin`. The first completed SMS verification creates a customer account. Later sign-ins with the same mobile account open its saved orders.
+
+Netlify reserves each send in Supabase before calling Firebase. The store allows 10 requests in a rolling 24-hour window, with a one-minute buffer, including retries. This cap covers sends through First Clean. Any other client using the same Firebase project can affect Google’s SMS usage separately.
 
 ### Enable customer email codes
 
@@ -32,6 +41,9 @@ Connect this repository's `main` branch. Netlify publishes `public/`, routes `/s
 | `FIRST_CLEAN_ADMIN_EMAIL` | The Google account approved to use Admin |
 | `FIRST_CLEAN_EMAIL_OTP` | Set to `1` after setting up email delivery and code templates |
 | `FIRST_CLEAN_GOOGLE_SIGN_IN` | Set to `0` if deploying email sign-in before Google setup |
+| `FIREBASE_SMS_PROJECT_ID` | Dedicated Firebase project ID for mobile sign-in |
+| `FIREBASE_SMS_API_KEY` | Identity Toolkit key stored in Netlify for Functions |
+| `FIRST_CLEAN_FIREBASE_SMS` | Set to `1` after applying the mobile migration and configuring Firebase |
 | `FIRST_CLEAN_ORIGIN` | Optional. Defaults to `https://first-clean.netlify.app` |
 
 Keep the Supabase secret key in Netlify's environment settings. Keep the SMTP credentials and Google OAuth client secret in Supabase. The `/api/auth/google` endpoint reports which methods the deployment is configured to offer. Once both customer and admin sign-in are set up, test an order and confirm that it appears in **My Orders** and the admin dashboard.

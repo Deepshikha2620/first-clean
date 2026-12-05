@@ -392,7 +392,10 @@ function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otp
     const contentType = mediaTypes[ext] || ({ ".html": "text/html", ".js": "text/javascript", ".css": "text/css" })[ext] + "; charset=utf-8";
     const headers = { "Content-Type": contentType, "Content-Length": size, "Cache-Control": mediaTypes[ext] ? "public, max-age=3600" : "no-cache" };
     if (ext === ".html") {
-      headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' https://formsubmit.co; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+      const signInPage = path.basename(file) === "admin.html";
+      const captcha = signInPage ? " https://www.google.com/recaptcha/" : "";
+      const scripts = signInPage ? " script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;" : "";
+      headers["Content-Security-Policy"] = `default-src 'self';${scripts} connect-src 'self' https://formsubmit.co${captcha}; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`;
     }
     if (pathname === "/" || pathname === "/index.html") {
       const cards = listProducts.all().map(productFrom).map(renderCatalogCard).join("");
