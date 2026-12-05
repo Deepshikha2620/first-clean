@@ -15,6 +15,7 @@ const pages = {
   "/admin.html": "admin.html", "/styles.css": "styles.css", "/admin.css": "admin.css",
   "/script.js": "script.js", "/products.js": "products.js", "/admin.js": "admin.js"
 };
+const accountPages = new Set(["/signin", "/admin", "/admin.html"]);
 const nextStatus = { placed: "accepted", accepted: "delivered" };
 const sessionAge = 8 * 60 * 60;
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -63,7 +64,7 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otpProvider = createOtpProvider(), adminMobile = process.env.FIRST_CLEAN_ADMIN_MOBILE, cloudStore } = {}) {
+function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otpProvider = createOtpProvider(), adminMobile = process.env.FIRST_CLEAN_ADMIN_MOBILE, cloudStore, accountsEnabled = false } = {}) {
   if (adminMobile && !/^[6-9]\d{9}$/.test(adminMobile)) throw new Error("FIRST_CLEAN_ADMIN_MOBILE must be a 10-digit mobile number.");
   const mediaDir = path.join(dataDir, "media");
   fs.mkdirSync(mediaDir, { recursive: true, mode: 0o700 });
@@ -435,6 +436,15 @@ function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otp
       try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
       catch { fail(400, "Invalid request address."); }
       if (pathname.includes("\0")) fail(400, "Invalid request address.");
+      if (!accountsEnabled) {
+        if (accountPages.has(pathname)) {
+          res.writeHead(302, { Location: "/" });
+          return res.end();
+        }
+        if ((pathname.startsWith("/api/") && pathname !== "/api/products") || pathname === "/admin.css" || pathname === "/admin.js") {
+          fail(404, "This address could not be found.");
+        }
+      }
       if (cloudStore && (pathname.startsWith("/api/") || pathname.startsWith("/media/"))) {
         const body = req.method === "GET" || req.method === "HEAD" ? {} : { body: Readable.toWeb(req), duplex: "half" };
         const reply = await cloudStore(new Request(new URL(req.url, origin), { method: req.method, headers: req.headers, ...body }));

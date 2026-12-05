@@ -4,9 +4,12 @@ const products = require("./products");
 const { renderCatalogCard } = require("./server");
 
 const output = path.join(__dirname, "public");
-const publicFiles = ["admin.html", "policies.html", "styles.css", "admin.css", "products.js", "script.js", "admin.js"];
+const publicFiles = ["policies.html", "styles.css", "products.js", "script.js"];
 
 fs.mkdirSync(output, { recursive: true });
+for (const filename of ["admin.html", "admin.css", "admin.js"]) {
+  fs.rmSync(path.join(output, filename), { force: true });
+}
 for (const filename of publicFiles) fs.copyFileSync(path.join(__dirname, filename), path.join(output, filename));
 fs.cpSync(path.join(__dirname, "assests"), path.join(output, "assests"), { recursive: true });
 

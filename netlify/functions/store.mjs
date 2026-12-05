@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import seedProducts from "../../products.js";
 import values from "../../store-values.js";
 
-export const config = { path: ["/api/*", "/media/*"] };
+export const config = { path: ["/api/products", "/media/*"] };
 
 const { fail, textField, orderAddress, catalogVariants, photoFile } = values;
 const siteDefault = "https://first-clean.netlify.app";
@@ -380,4 +380,10 @@ export function createSupabaseStore(env = process.env, send = fetch) {
   };
 }
 
-export default createSupabaseStore();
+const store = createSupabaseStore();
+
+export default function publicStore(req, context) {
+  const pathname = new URL(req.url).pathname;
+  if (pathname === "/api/products" || pathname.startsWith("/media/")) return store(req, context);
+  return json({ error: "This address could not be found." }, 404);
+}

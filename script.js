@@ -1,8 +1,7 @@
 // WhatsApp number used for orders (country code + number, no "+")
 const WHATSAPP_NUMBER = "918084684187";
 
-// Orders are emailed here via formsubmit.co (first order sends an activation email to this address)
-const ORDER_EMAIL = "k.superfirstclean@gmail.com";
+const STORE_EMAIL = "k.superfirstclean@gmail.com";
 
 const I18N = {
   en: {
@@ -12,7 +11,7 @@ const I18N = {
     shop_now: "SHOP NOW!", order_whatsapp: "Chat on WhatsApp", premium: "PREMIUM QUALITY",
     flip_hint: "Tap the card to reveal products", flip_back_hint: "Tap the card to flip back",
     back_kicker: "One brand. Every corner clean.", stat_products: "products", stat_germs: "germ kill", stat_cod: "available",
-    our_products: "Our Products", products_sub: "Order with cash on delivery. Sign in to track your account orders.",
+    our_products: "Our Products", products_sub: "Add products to your cart and order on WhatsApp with cash on delivery.",
     and_more: "...and many more. Call us for the full list.",
     about_title: "About Us",
     about_text: "K. Super Clean Bihar is a Manufacturer & Distributor of all types of Home Cleaning Products under the brand FIRST CLEAN. We make quality, affordable products for homes, offices, hotels and shops.",
@@ -35,33 +34,20 @@ const I18N = {
     "white-phenyl": ["White Phenyle", "Disinfectant with fresh fragrance for floors, bathrooms and toilets."],
     "tiles-cleaner": ["Tiles Cleaner", "Germ protection and stain removal for bathroom and kitchen tiles."],
     "tap-sink-cleaner": ["Tap & Sink Cleaner", "Removes hard water marks and stains from taps and sinks."],
-    wa_order: "Hello First Clean, I want to order:", wa_enquiry: "Hello First Clean, I want wholesale / distributor details.",
+    wa_enquiry: "Hello First Clean, I want wholesale / distributor details.",
     wa_hello: "Hello First Clean, I want to know about your products.",
-    pay_place: "Pay & Place Order", co_title: "Delivery Details", ph_phone10: "10-digit mobile number",
+    co_title: "Delivery Details", ph_phone10: "10-digit mobile number",
     ph_addr: "House no., street, area", ph_landmark: "Landmark (optional)", ph_city: "City / Town", ph_pin: "Pincode",
-    co_pay: "Payment Method", pay_upi: "UPI (Google Pay / PhonePe / Paytm)", pay_cod: "Cash on Delivery (COD)",
-    place_order: "Place Order", pay_now: "Pay with UPI", open_upi: "Open UPI App", scan_qr: "Or scan this QR code with any UPI app",
-    ph_utr: "12-digit UPI Transaction ID (UTR)", paid_send: "I have paid - Send Order", order_done: "Order placed!",
-    order_id: "Order ID", order_done_msg: "Track your order in My Orders as First Clean accepts and delivers it.",
-    wa_receipt: "Send receipt to my WhatsApp", wa_owner: "Open order in WhatsApp",
-    pay_online: "Pay Online - UPI / Card / Netbanking",
-    pay_error: "Online payment could not start. Please try again or choose Cash on Delivery.",
-    pay_verify_fail: "Payment could not be verified. If money was deducted, please contact us on WhatsApp with your Order ID.",
-    my_orders: "My Orders", ph_email: "Email (to get your receipt)", orders_note: "Your saved orders and their latest status.",
-    no_orders: "No orders yet.", back: "← Back", print_receipt: "Print / Save Receipt", receipt: "Order Receipt",
+    co_pay: "Payment Method", pay_cod: "Cash on Delivery (COD)",
+    wa_owner: "Open order in WhatsApp", print_receipt: "Print / Save Receipt",
     bill_to: "Deliver to", item: "Item", qty: "Qty", amount: "Amount", payment: "Payment", date: "Date",
-    thank_you: "Thank you for shopping with First Clean!", mail_sending: "Sending order details by email...",
-    mail_sent: "Order details emailed successfully.", mail_failed: "Email could not be sent. Your order is saved.",
-    sign_in: "Sign in", my_account: "My account", refresh_orders: "Refresh orders", loading_orders: "Loading your orders…",
-    place_whatsapp: "Place order and open WhatsApp", open_whatsapp: "Continue to WhatsApp",
+    open_whatsapp: "Continue to WhatsApp",
     guest_checkout: "Send your request in WhatsApp. First Clean will confirm availability and delivery in the chat.",
     guest_done: "WhatsApp order request ready", guest_done_msg: "Save this receipt for your records. First Clean will confirm your order in WhatsApp.",
     request_receipt: "Order Request Receipt", request_id: "Request reference",
-    session_expired: "Your sign-in expired. You can continue with a WhatsApp request.",
     checkout_stock: "Check the size and quantity. One or more items are unavailable in the quantity selected.",
     whatsapp_opened: "Press Send in WhatsApp to share the order with First Clean.",
-    whatsapp_retry: "Use the WhatsApp button below to share your order details.", sign_in_orders: "Sign in to see your orders.",
-    status_placed: "Placed", status_accepted: "Order accepted", status_delivered: "Delivered", status_local: "Saved on this device",
+    whatsapp_retry: "Use the WhatsApp button below to share your order details.",
     status_awaiting: "Awaiting shop confirmation", stock_left: "in stock", out_of_stock: "Out of stock",
     catalog_offline: "Live prices are temporarily unavailable. First Clean can confirm prices on WhatsApp.",
     checkout_unavailable: "The store could not complete the request. Please try again."
@@ -73,7 +59,7 @@ const I18N = {
     shop_now: "अभी खरीदें!", order_whatsapp: "WhatsApp पर बात करें", premium: "प्रीमियम क्वालिटी",
     flip_hint: "उत्पाद देखने के लिए कार्ड पर टैप करें", flip_back_hint: "कार्ड वापस पलटने के लिए टैप करें",
     back_kicker: "एक ब्रांड। हर कोना साफ़।", stat_products: "उत्पाद", stat_germs: "कीटाणु नाश", stat_cod: "उपलब्ध",
-    our_products: "हमारे उत्पाद", products_sub: "कैश ऑन डिलीवरी पर ऑर्डर करें। खाते से किए गए ऑर्डर की स्थिति देखने के लिए साइन इन करें।",
+    our_products: "हमारे उत्पाद", products_sub: "उत्पाद कार्ट में डालें और कैश ऑन डिलीवरी के लिए WhatsApp पर ऑर्डर करें।",
     and_more: "...और भी बहुत कुछ। पूरी सूची के लिए कॉल करें।",
     about_title: "हमारे बारे में",
     about_text: "के. सुपर क्लीन बिहार, FIRST CLEAN ब्रांड के अंतर्गत सभी प्रकार के घरेलू सफ़ाई उत्पादों का निर्माता और वितरक है। हम घर, ऑफिस, होटल और दुकानों के लिए अच्छी गुणवत्ता और किफ़ायती उत्पाद बनाते हैं।",
@@ -96,33 +82,20 @@ const I18N = {
     "white-phenyl": ["व्हाइट फिनाइल", "फ़र्श, बाथरूम और टॉयलेट के लिए ताज़ी खुशबू वाला कीटाणुनाशक।"],
     "tiles-cleaner": ["टाइल्स क्लीनर", "बाथरूम और किचन टाइल्स के लिए कीटाणु सुरक्षा और दाग हटाने वाला।"],
     "tap-sink-cleaner": ["टैप और सिंक क्लीनर", "नल और सिंक से खारे पानी के निशान और दाग हटाए।"],
-    wa_order: "नमस्ते First Clean, मुझे ऑर्डर करना है:", wa_enquiry: "नमस्ते First Clean, मुझे होलसेल / डिस्ट्रीब्यूटर जानकारी चाहिए।",
+    wa_enquiry: "नमस्ते First Clean, मुझे होलसेल / डिस्ट्रीब्यूटर जानकारी चाहिए।",
     wa_hello: "नमस्ते First Clean, मुझे आपके उत्पादों के बारे में जानना है।",
-    pay_place: "भुगतान करें और ऑर्डर दें", co_title: "डिलीवरी विवरण", ph_phone10: "10 अंकों का मोबाइल नंबर",
+    co_title: "डिलीवरी विवरण", ph_phone10: "10 अंकों का मोबाइल नंबर",
     ph_addr: "मकान नं., गली, क्षेत्र", ph_landmark: "लैंडमार्क (वैकल्पिक)", ph_city: "शहर / कस्बा", ph_pin: "पिनकोड",
-    co_pay: "भुगतान का तरीका", pay_upi: "UPI (Google Pay / PhonePe / Paytm)", pay_cod: "कैश ऑन डिलीवरी (COD)",
-    place_order: "ऑर्डर करें", pay_now: "UPI से भुगतान करें", open_upi: "UPI ऐप खोलें", scan_qr: "या किसी भी UPI ऐप से यह QR कोड स्कैन करें",
-    ph_utr: "12 अंकों का UPI ट्रांज़ैक्शन ID (UTR)", paid_send: "मैंने भुगतान कर दिया - ऑर्डर भेजें", order_done: "ऑर्डर हो गया!",
-    order_id: "ऑर्डर ID", order_done_msg: "ऑर्डर स्वीकार होने और डिलीवरी की स्थिति मेरे ऑर्डर में देखें।",
-    wa_receipt: "रसीद मेरे WhatsApp पर भेजें", wa_owner: "WhatsApp में ऑर्डर खोलें",
-    pay_online: "ऑनलाइन भुगतान - UPI / कार्ड / नेटबैंकिंग",
-    pay_error: "ऑनलाइन भुगतान शुरू नहीं हो सका। दोबारा कोशिश करें या कैश ऑन डिलीवरी चुनें।",
-    pay_verify_fail: "भुगतान की पुष्टि नहीं हो सकी। अगर पैसे कटे हैं तो ऑर्डर ID के साथ WhatsApp पर संपर्क करें।",
-    my_orders: "मेरे ऑर्डर", ph_email: "ईमेल (रसीद पाने के लिए)", orders_note: "आपके सेव किए गए ऑर्डर और उनकी ताज़ा स्थिति।",
-    no_orders: "अभी कोई ऑर्डर नहीं।", back: "← वापस", print_receipt: "रसीद प्रिंट / सेव करें", receipt: "ऑर्डर रसीद",
+    co_pay: "भुगतान का तरीका", pay_cod: "कैश ऑन डिलीवरी (COD)",
+    wa_owner: "WhatsApp में ऑर्डर खोलें", print_receipt: "रसीद प्रिंट / सेव करें",
     bill_to: "डिलीवरी पता", item: "सामान", qty: "मात्रा", amount: "राशि", payment: "भुगतान", date: "तारीख",
-    thank_you: "First Clean से खरीदारी के लिए धन्यवाद!", mail_sending: "ऑर्डर विवरण ईमेल किया जा रहा है...",
-    mail_sent: "ऑर्डर विवरण ईमेल हो गया।", mail_failed: "ईमेल नहीं जा सका। आपका ऑर्डर सेव है।",
-    sign_in: "साइन इन", my_account: "मेरा खाता", refresh_orders: "ऑर्डर अपडेट करें", loading_orders: "ऑर्डर लोड हो रहे हैं…",
-    place_whatsapp: "ऑर्डर दें और WhatsApp खोलें", open_whatsapp: "WhatsApp पर जाएँ",
+    open_whatsapp: "WhatsApp पर जाएँ",
     guest_checkout: "अपना अनुरोध WhatsApp पर भेजें। First Clean चैट में उपलब्धता और डिलीवरी की पुष्टि करेगा।",
     guest_done: "WhatsApp ऑर्डर अनुरोध तैयार है", guest_done_msg: "यह रसीद अपने रिकॉर्ड के लिए सेव करें। First Clean WhatsApp पर ऑर्डर की पुष्टि करेगा।",
     request_receipt: "ऑर्डर अनुरोध की रसीद", request_id: "अनुरोध नंबर",
-    session_expired: "आपका साइन इन खत्म हो गया है। आप WhatsApp पर अनुरोध भेज सकते हैं।",
     checkout_stock: "साइज़ और मात्रा देखें। एक या अधिक सामान चुनी गई मात्रा में उपलब्ध नहीं हैं।",
     whatsapp_opened: "First Clean को ऑर्डर भेजने के लिए WhatsApp में Send दबाएँ।",
-    whatsapp_retry: "ऑर्डर का विवरण भेजने के लिए नीचे दिए गए WhatsApp बटन का उपयोग करें।", sign_in_orders: "अपने ऑर्डर देखने के लिए साइन इन करें।",
-    status_placed: "ऑर्डर मिला", status_accepted: "ऑर्डर स्वीकार हुआ", status_delivered: "डिलीवरी हुई", status_local: "इस डिवाइस पर सेव किया गया",
+    whatsapp_retry: "ऑर्डर का विवरण भेजने के लिए नीचे दिए गए WhatsApp बटन का उपयोग करें।",
     status_awaiting: "दुकान की पुष्टि बाकी है", stock_left: "स्टॉक में", out_of_stock: "स्टॉक खत्म",
     catalog_offline: "ताज़ा कीमतें अभी उपलब्ध नहीं हैं। First Clean WhatsApp पर कीमतों की पुष्टि कर सकता है।",
     checkout_unavailable: "अनुरोध पूरा नहीं हो सका। कृपया दोबारा कोशिश करें।"
@@ -148,7 +121,6 @@ let lang = readLocal("fc_lang") === "en" ? "en" : "hi";
 let cart = readSavedCart();
 let catalog = PRODUCTS;
 let liveCatalog = false;
-let customer = null;
 
 const t = (key) => I18N[lang][key] ?? I18N.en[key];
 const waLink = (text) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
@@ -159,32 +131,12 @@ const stockLimit = (product, size) => Math.min(product?.stock?.[size] ?? 1000, 1
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 const money = (amount) => `₹${rupees.format(amount)}`;
 
-async function storeApi(url, data) {
-  const settings = data === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
-  };
-  const response = await fetch(url, settings);
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(result.error || t("checkout_unavailable")), { code: result.code, status: response.status });
-  return result;
-}
-
-function updateAccountLink() {
-  document.getElementById("accountLinkLabel").textContent = t(customer ? "my_account" : "sign_in");
-}
-
-async function loadCustomer() {
-  const { customer: profile } = await storeApi("/api/customer/session");
-  if ((customer?.id || customer?.phone) !== (profile?.id || profile?.phone)) clearOrderHistory();
-  customer = profile;
-  updateAccountLink();
-  return profile;
-}
-
 async function refreshCatalog() {
   const notice = document.getElementById("catalogMessage");
   try {
-    const { products } = await storeApi("/api/products");
+    const response = await fetch("/api/products");
+    if (!response.ok) throw Error(t("catalog_offline"));
+    const { products } = await response.json();
     if (!Array.isArray(products)) throw Error(t("catalog_offline"));
     const changed = !liveCatalog || JSON.stringify(catalog) !== JSON.stringify(products);
     liveCatalog = true;
@@ -388,10 +340,6 @@ function applyLanguage() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
-  updateAccountLink();
-  const refresh = document.getElementById("refreshOrders");
-  refresh.setAttribute("aria-label", t("refresh_orders"));
-  refresh.title = t("refresh_orders");
   document.getElementById("heroWhatsapp").href = waLink(t("wa_hello"));
   document.getElementById("floatWhatsapp").href = waLink(t("wa_hello"));
   document.getElementById("wholesaleWhatsapp").href = waLink(t("wa_enquiry"));
@@ -418,12 +366,9 @@ const cartTotal = () => orderTotal(cart);
 const modal = document.getElementById("checkoutModal");
 const coForm = document.getElementById("coForm");
 const coDone = document.getElementById("coDone");
-const ADDR_FIELDS = ["coName", "coPhone", "coEmail", "coAddr", "coLandmark", "coCity", "coPin"];
+const ADDR_FIELDS = ["coName", "coPhone", "coAddr", "coLandmark", "coCity", "coPin"];
 let lastOrder = null;
-let guestCartPending = false;
-let checkoutProfile = null;
-let checkoutOpening = false;
-let orderSubmitting = false;
+let cartPending = false;
 
 const coError = document.getElementById("coError");
 const coSubmit = coForm.querySelector('button[type="submit"]');
@@ -442,7 +387,7 @@ function canOrder(item) {
 
 function updateCheckoutSummary() {
   const ready = cart.length > 0 && cart.every(canOrder);
-  coSubmit.disabled = orderSubmitting || !ready;
+  coSubmit.disabled = !ready;
   const lines = cart.filter((item) => findProduct(item.id)).map((item) => {
     const name = productText(findProduct(item.id))[0];
     return canOrder(item) ? `${name} (${item.size}) × ${item.qty} = ${money(orderTotal([item]))}` : `${name} (${item.size})`;
@@ -452,24 +397,9 @@ function updateCheckoutSummary() {
   document.getElementById("coSummary").textContent = lines.join("\n");
 }
 
-function updateCheckoutMode() {
-  const guest = !checkoutProfile;
-  document.getElementById("guestCheckout").hidden = !guest;
-  const email = document.getElementById("coEmail");
-  email.hidden = guest;
-  email.disabled = guest;
-  if (guest) email.value = "";
-  coSubmit.textContent = t(guest ? "open_whatsapp" : "place_whatsapp");
-}
-
-async function openCheckout() {
-  if (!cart.length || checkoutOpening || orderSubmitting) return;
-  checkoutOpening = true;
-  checkoutProfile = await loadCustomer().catch(() => null);
-  checkoutOpening = false;
-  const saved = checkoutProfile?.address || { coName: checkoutProfile?.name, coPhone: checkoutProfile?.phone, coEmail: checkoutProfile?.email };
-  ADDR_FIELDS.forEach((id) => { document.getElementById(id).value = saved[id] || ""; });
-  updateCheckoutMode();
+function openCheckout() {
+  if (!cart.length) return;
+  coForm.reset();
   updateCheckoutSummary();
   coError.textContent = "";
   showStep(coForm);
@@ -490,11 +420,6 @@ function el(tag, cls, text) {
   return e;
 }
 
-function orderStatusBadge(order) {
-  const status = order.status || "local";
-  return el("span", `order-status status-${status}`, t(`status_${status}`));
-}
-
 function buildReceipt(o) {
   const r = el("div", "receipt");
   const head = el("div", "rc-head");
@@ -502,21 +427,20 @@ function buildReceipt(o) {
   logo.src = "assests/logo.jpeg";
   logo.alt = "First Clean";
   const shop = el("div");
-  shop.append(el("strong", "", "K. Super Clean Bihar"), el("div", "", "Shastri Nagar, Road No. 6, Munger, Bihar - 811201"), el("div", "", "8084684187, 7004752147"), el("div", "", ORDER_EMAIL));
+  shop.append(el("strong", "", "K. Super Clean Bihar"), el("div", "", "Shastri Nagar, Road No. 6, Munger, Bihar - 811201"), el("div", "", "8084684187, 7004752147"), el("div", "", STORE_EMAIL));
   head.append(logo, shop);
 
   const meta = el("div", "rc-meta");
   meta.append(
-    el("h4", "", t(o.request ? "request_receipt" : "receipt")),
-    el("div", "", `${t(o.request ? "request_id" : "order_id")}: ${o.id}`),
+    el("h4", "", t("request_receipt")),
+    el("div", "", `${t("request_id")}: ${o.id}`),
     el("div", "", `${t("date")}: ${fmtDate(o.date)}`),
-    el("div", "", `${t("payment")}: ${o.payment === "Cash on Delivery" ? t("pay_cod") : o.payment}`),
-    orderStatusBadge(o)
+    el("div", "", `${t("payment")}: ${t("pay_cod")}`),
+    el("span", "order-status", t("status_awaiting"))
   );
 
   const to = el("div", "rc-to");
   to.append(el("strong", "", t("bill_to")), el("div", "", o.addr.coName), el("div", "", o.addr.coPhone));
-  if (o.addr.coEmail) to.append(el("div", "", o.addr.coEmail));
   to.append(el("div", "", fullAddress(o.addr)));
 
   const table = el("table", "rc-table");
@@ -532,7 +456,7 @@ function buildReceipt(o) {
   tot.append(el("td", "", t("total")), el("td"), el("td", "", money(o.total)));
   table.append(tot);
 
-  r.append(head, meta, to, table, el("p", "rc-thanks", t(o.request ? "guest_checkout" : "thank_you")));
+  r.append(head, meta, to, table, el("p", "rc-thanks", t("guest_checkout")));
   return r;
 }
 
@@ -541,80 +465,18 @@ function printReceipt(o) {
   window.print();
 }
 
-async function emailOrder(o) {
-  const body = {
-    _subject: `New Order ${o.id} - ₹${o.total}`, _template: "table", _captcha: "false",
-    "Order ID": o.id, Date: fmtDate(o.date), Name: o.addr.coName, Phone: o.addr.coPhone,
-    Email: o.addr.coEmail || "-", Address: fullAddress(o.addr),
-    Items: o.items.map((i) => `${i.name} (${i.size}) x ${i.qty} = ₹${i.amount}`).join(" | "),
-    Total: `₹${o.total}`, Payment: o.payment
-  };
-  // Customer gets a copy as their email receipt
-  if (o.addr.coEmail) body._cc = o.addr.coEmail;
-  try {
-    const res = await fetch(`https://formsubmit.co/ajax/${ORDER_EMAIL}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    return res.ok && String(data.success) === "true";
-  } catch {
-    return false;
-  }
-}
-
 function receiptText(o) {
-  const heading = o.request ? "WhatsApp Order Request" : "Order Receipt";
-  const reference = o.request ? "Request reference" : "Order ID";
   const items = o.items.map((i, n) => `${n + 1}. ${i.name} (${i.size}) x ${i.qty} = ${money(i.amount)}`).join("\n");
-  const closing = o.request ? "Please confirm availability and delivery." : "Thank you for shopping with First Clean!";
-  return `*FIRST CLEAN - ${heading}*\n${reference}: *${o.id}*\nDate: ${fmtDate(o.date)}\n\n${items}\n\n` +
-    `*Total: ${money(o.total)}*\nPayment: ${o.payment}\n\n` +
-    `*Deliver to:*\n${o.addr.coName}\n${o.addr.coPhone}\n${fullAddress(o.addr)}\n\n${closing}`;
-}
-
-// Opens the customer's own WhatsApp "Message yourself" chat when it's their number
-const sendReceiptToCustomer = (o) =>
-  window.open(`https://wa.me/91${o.addr.coPhone}?text=${encodeURIComponent(receiptText(o))}`, "_blank", "noopener");
-
-function showOrderConfirmation(order, whatsappOpened) {
-  lastOrder = order;
-  guestCartPending = Boolean(order.request && !whatsappOpened);
-  document.getElementById("doneTitle").textContent = t(order.request ? "guest_done" : "order_done");
-  document.getElementById("doneMessage").textContent = t(order.request ? "guest_done_msg" : "order_done_msg");
-  document.getElementById("doneOrders").hidden = Boolean(order.request);
-  document.getElementById("waDone").hidden = Boolean(order.request);
-  document.getElementById("doneReceipt").replaceChildren(buildReceipt(order));
-  document.getElementById("whatsappStatus").textContent = t(whatsappOpened ? "whatsapp_opened" : "whatsapp_retry");
-  const status = document.getElementById("mailStatus");
-  status.textContent = order.request ? "" : t("mail_sending");
-  if (!order.request) {
-    emailOrder(order).then((ok) => {
-      if (lastOrder === order) status.textContent = t(ok ? "mail_sent" : "mail_failed");
-    });
-  }
-  showStep(coDone);
-}
-
-document.getElementById("payPlaceBtn").onclick = openCheckout;
-document.getElementById("coClose").onclick = closeCheckout;
-modal.onclick = (e) => { if (e.target === modal) closeCheckout(); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeCheckout(); });
-
-function checkoutRequestId(addr, items) {
-  const signature = JSON.stringify({ account: checkoutProfile.id || checkoutProfile.phone, addr, items: items.map(({ id, size, qty }) => ({ id, size, qty })) });
-  const previous = JSON.parse(sessionStorage.getItem("fc_checkout_attempt") || "null");
-  if (previous?.signature === signature && previous.requestId) return previous.requestId;
-  const requestId = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  sessionStorage.setItem("fc_checkout_attempt", JSON.stringify({ requestId, signature }));
-  return requestId;
+  return `*FIRST CLEAN - WhatsApp Order Request*\nRequest reference: *${o.id}*\nDate: ${fmtDate(o.date)}\n\n${items}\n\n` +
+    `*Total: ${money(o.total)}*\nPayment: Cash on Delivery\n\n` +
+    `*Deliver to:*\n${o.addr.coName}\n${o.addr.coPhone}\n${fullAddress(o.addr)}\n\nPlease confirm availability and delivery.`;
 }
 
 function whatsappOrderRequest(addr, items) {
   return {
     id: `WA-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`,
-    date: new Date().toISOString(), status: "awaiting", payment: "Cash on Delivery", request: true, addr,
+    date: new Date().toISOString(),
+    addr,
     total: orderTotal(items),
     items: items.map((item) => ({ ...item, name: findProduct(item.id).name, amount: orderTotal([item]) }))
   };
@@ -628,182 +490,49 @@ function removeOrderedItems(items) {
   saveCart();
 }
 
-function openWhatsAppTab() {
+function openOrderInWhatsApp(order) {
+  let tab;
   try {
-    const tab = window.open("about:blank", "_blank");
-    if (tab) tab.opener = null;
-    return tab;
-  } catch {
-    return null;
-  }
-}
-
-function showOrderInWhatsApp(order, tab) {
-  if (!tab || tab.closed) return false;
-  try {
+    tab = window.open("about:blank", "_blank");
+    if (!tab || tab.closed) return false;
+    tab.opener = null;
     tab.location.replace(waLink(receiptText(order)));
     return true;
   } catch {
-    tab.close();
+    tab?.close();
     return false;
   }
 }
 
-coForm.onsubmit = async (event) => {
+document.getElementById("payPlaceBtn").onclick = openCheckout;
+document.getElementById("coClose").onclick = closeCheckout;
+modal.onclick = (e) => { if (e.target === modal) closeCheckout(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeCheckout(); });
+
+coForm.onsubmit = (event) => {
   event.preventDefault();
-  if (orderSubmitting || !cart.length || !cart.every(canOrder)) return;
-  const profile = checkoutProfile;
-  const items = cart.map((item) => ({ ...item, price: itemPrice(item) }));
-  const addr = Object.fromEntries(ADDR_FIELDS.map((id) => [id, document.getElementById(id).value.trim()]));
-  orderSubmitting = true;
-  coSubmit.disabled = true;
+  if (coForm.hidden || !cart.length || !cart.every(canOrder)) return;
   coError.textContent = "";
-  // Open the tab during the click so browsers can allow it after checkout saves.
-  const whatsappTab = openWhatsAppTab();
   try {
-    const { order } = profile
-      ? await storeApi("/api/orders", { addr, items, requestId: checkoutRequestId(addr, items) })
-      : { order: whatsappOrderRequest(addr, items) };
-    if (profile !== checkoutProfile) {
-      whatsappTab?.close();
-      return;
-    }
-    if (!order) throw Error(t("checkout_unavailable"));
-    const whatsappOpened = showOrderInWhatsApp(order, whatsappTab);
-    showOrderConfirmation(order, whatsappOpened);
-    if (!guestCartPending) removeOrderedItems(items);
-    if (!order.request) {
-      sessionStorage.removeItem("fc_checkout_attempt");
-      refreshCatalog().catch(() => {});
-    }
-  } catch (error) {
-    whatsappTab?.close();
-    if (profile !== checkoutProfile) return;
-    if (error.status === 401) {
-      checkoutProfile = null;
-      updateCheckoutMode();
-    }
-    coError.textContent = error.status === 401 ? t("session_expired") : error.message;
-    if (error.code === "catalog_changed") {
-      await refreshCatalog().catch(() => {});
-    }
-  } finally {
-    orderSubmitting = false;
-    updateCheckoutSummary();
+    const addr = Object.fromEntries(ADDR_FIELDS.map((id) => [id, document.getElementById(id).value.trim()]));
+    lastOrder = whatsappOrderRequest(addr, cart);
+    document.getElementById("doneReceipt").replaceChildren(buildReceipt(lastOrder));
+    const opened = openOrderInWhatsApp(lastOrder);
+    cartPending = !opened;
+    document.getElementById("whatsappStatus").textContent = t(opened ? "whatsapp_opened" : "whatsapp_retry");
+    showStep(coDone);
+    if (opened) removeOrderedItems(lastOrder.items);
+  } catch {
+    coError.textContent = t("checkout_unavailable");
   }
 };
 
-// ---- Account order history ----
-const ordersModal = document.getElementById("ordersModal");
-const ordersListView = document.getElementById("ordersListView");
-const orderView = document.getElementById("orderView");
-const ordersMessage = document.getElementById("ordersMessage");
-const orderRefresh = document.getElementById("refreshOrders");
-let accountOrders = [];
-let viewingOrder = null;
-let refreshingOrders = false;
-
-function clearOrderHistory() {
-  accountOrders = [];
-  viewingOrder = null;
-  document.getElementById("ordersList").replaceChildren();
-  document.getElementById("orderReceipt").replaceChildren();
-  document.getElementById("printArea").replaceChildren();
-  ordersModal.hidden = true;
-  if (checkoutProfile) {
-    checkoutProfile = null;
-    lastOrder = null;
-    coForm.reset();
-    document.getElementById("doneReceipt").replaceChildren();
-    closeCheckout();
-  }
-}
-
-function renderOrderList() {
-  const list = document.getElementById("ordersList");
-  list.replaceChildren();
-  if (!accountOrders.length) list.append(el("p", "", t("no_orders")));
-  accountOrders.forEach((o) => {
-    const row = el("button", "order-row");
-    const left = el("div");
-    left.append(el("strong", "", o.id), el("div", "small", `${fmtDate(o.date)} · ${o.items.length} ${t("item")}`));
-    const summary = el("div", "order-row-summary");
-    summary.append(orderStatusBadge(o), el("strong", "price", money(o.total)));
-    row.append(left, summary);
-    row.onclick = () => showOrder(o);
-    list.append(row);
-  });
-}
-
-function showOrder(order) {
-  viewingOrder = order;
-  document.getElementById("orderReceipt").replaceChildren(buildReceipt(order));
-  ordersListView.hidden = true;
-  orderView.hidden = false;
-}
-
-async function refreshOrderStatuses() {
-  if (refreshingOrders || !customer) return;
-  const account = customer.id || customer.phone;
-  refreshingOrders = true;
-  orderRefresh.disabled = true;
-  try {
-    const { orders } = await storeApi("/api/customer/orders");
-    if ((customer?.id || customer?.phone) !== account) return;
-    if (!document.getElementById("ordersList").children.length || JSON.stringify(orders) !== JSON.stringify(accountOrders)) {
-      accountOrders = orders;
-      renderOrderList();
-      const updated = viewingOrder && orders.find((order) => order.id === viewingOrder.id);
-      if (!orderView.hidden && updated) showOrder(updated);
-    }
-    ordersMessage.textContent = "";
-  } catch (error) {
-    if (error.status === 401 && (customer?.id || customer?.phone) === account) {
-      customer = null;
-      clearOrderHistory();
-      updateAccountLink();
-      location.assign("/signin?next=orders");
-    } else ordersMessage.textContent = error.message;
-  } finally {
-    refreshingOrders = false;
-    orderRefresh.disabled = false;
-  }
-}
-
-async function openOrders() {
-  closeCheckout();
-  toggleCart(false);
-  try {
-    if (!await loadCustomer()) return location.assign("/signin?next=orders");
-    ordersMessage.textContent = t("loading_orders");
-  } catch (error) { ordersMessage.textContent = error.message; }
-  ordersListView.hidden = false;
-  orderView.hidden = true;
-  ordersModal.hidden = false;
-  refreshOrderStatuses();
-}
-
-orderRefresh.onclick = refreshOrderStatuses;
-
-setInterval(() => {
-  if (!ordersModal.hidden && !document.hidden) refreshOrderStatuses();
-}, 10000);
-
-document.getElementById("ordersBtn").onclick = openOrders;
-document.getElementById("doneOrders").onclick = openOrders;
-document.getElementById("ordersClose").onclick = () => { ordersModal.hidden = true; };
-ordersModal.onclick = (e) => { if (e.target === ordersModal) ordersModal.hidden = true; };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") ordersModal.hidden = true; });
-document.getElementById("backToOrders").onclick = () => { ordersListView.hidden = false; orderView.hidden = true; };
-document.getElementById("printOrder").onclick = () => printReceipt(viewingOrder);
 document.getElementById("printDone").onclick = () => printReceipt(lastOrder);
-document.getElementById("waOrder").onclick = () => sendReceiptToCustomer(viewingOrder);
-document.getElementById("waDone").onclick = () => sendReceiptToCustomer(lastOrder);
 document.getElementById("waOwnerDone").onclick = () => {
-  if (!lastOrder || !showOrderInWhatsApp(lastOrder, openWhatsAppTab())) return;
+  if (!lastOrder || !openOrderInWhatsApp(lastOrder)) return;
   document.getElementById("whatsappStatus").textContent = t("whatsapp_opened");
-  if (guestCartPending) {
-    guestCartPending = false;
+  if (cartPending) {
+    cartPending = false;
     removeOrderedItems(lastOrder.items);
   }
 };
@@ -910,18 +639,14 @@ applyLanguage();
 scheduleFlip();
 refreshCatalog().catch(() => {});
 
-function openRequestedView() {
-  const view = location.hash;
-  if (view !== "#checkout" && view !== "#orders") return false;
+function openRequestedCheckout() {
+  if (location.hash !== "#checkout") return;
   history.replaceState(null, "", location.pathname + location.search);
-  if (view === "#checkout") openCheckout();
-  else openOrders();
-  return true;
+  openCheckout();
 }
 
-if (!openRequestedView()) loadCustomer().catch(() => {});
-window.addEventListener("hashchange", openRequestedView);
+openRequestedCheckout();
+window.addEventListener("hashchange", openRequestedCheckout);
 window.addEventListener("focus", () => {
   if (modal.hidden) refreshCatalog().catch(() => {});
-  loadCustomer().catch(() => {});
 });
