@@ -14,6 +14,8 @@ Connect the GitHub repository and select `main`. `netlify.toml` builds the publi
 
 The Netlify function forwards `/api/` and uploaded product photos to the Node backend. To enable accounts, orders, and admin tools:
 
+For the existing First Clean site, [review the Render deployment](https://render.com/deploy?repo=https://github.com/Deepshikha2620/first-clean). The blueprint prepares the settings below for one paid Node service with a 1 GB persistent disk. Enter the admin mobile and Twilio values in Render's private fields.
+
 1. Run `node server.js` on a Node.js 24 host with HTTPS and a persistent volume. Set `FIRST_CLEAN_HOST=0.0.0.0`, `PORT` to the host's service port, and `FIRST_CLEAN_DATA_DIR` to the mounted volume. Keep the database and the uploaded photos together. Set `FIRST_CLEAN_ORIGIN` to the exact storefront origin, currently `https://first-clean.netlify.app`.
 2. Set `FIRST_CLEAN_ADMIN_MOBILE` and the three Twilio Verify variables in the backend host's environment. The backend sends real codes by SMS. The local test-code mode is only for local development.
 3. Add `FIRST_CLEAN_BACKEND_URL` in Netlify's environment variables with Functions scope. Use the backend's HTTPS origin, without a path. Redeploy `main` after saving it.
