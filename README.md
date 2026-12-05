@@ -1,23 +1,29 @@
 # First Clean storefront
 
-Run `node server.js` with Node.js 24 from this project folder. Open `http://127.0.0.1:8000/` for the storefront or `http://127.0.0.1:8000/signin` for customer and admin sign-in. Customers and admins use their mobile number and a one-time code. An account is created on a customer’s first successful sign-in.
+First Clean uses Google sign-in through Supabase. Customers view their orders in **My Orders**. The administrator's approved Google account can manage products, stock and order statuses. Cash on Delivery checkout saves the order and opens the order details in WhatsApp. The customer presses **Send** in WhatsApp.
 
-Set `FIRST_CLEAN_ADMIN_MOBILE` to the administrator's 10-digit mobile number. For real SMS delivery, create a [Twilio Verify service](https://www.twilio.com/docs/verify/api) and set `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_API_KEY_SID`, and `TWILIO_API_KEY_SECRET`. Define these values in the server environment or in the ignored local `.env` file. For local development without SMS, set `FIRST_CLEAN_LOCAL_OTP=1` before starting the server. The test code is written to the server console, and this mode only works on a loopback listener without a public origin.
+## Connect Supabase and Google
 
-The dashboard supports product photos, sizes, prices and stock quantities. Leaving a stock field blank keeps that size available without counting inventory. Checkout records Cash on Delivery orders in the customer's account and opens an order draft in WhatsApp. The customer presses **Send** in WhatsApp. Use **Accept order** and **Mark delivered** to update what customers see in **My Orders**.
+1. Create a Supabase project and run [`supabase/migrations/20261205000100_first_clean_store.sql`](supabase/migrations/20261205000100_first_clean_store.sql) in its SQL Editor. The first catalog request copies in the products from `products.js`. Use Admin for later edits.
+2. In Google Cloud, create a web OAuth client. Add `https://YOUR-PROJECT.supabase.co/auth/v1/callback` as an authorized redirect URI. Enter that client's ID and secret in the Google sign-in provider settings in Supabase. For public access, configure the Google app audience for your customers. [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+3. In Supabase Auth URL Configuration, set Site URL to `https://first-clean.netlify.app`. Add `https://first-clean.netlify.app/api/auth/google/callback/*` to Redirect URLs. The wildcard covers the random identifier for each sign-in attempt. [Supabase redirect URL setup](https://supabase.com/docs/guides/auth/redirect-urls)
 
-The database and uploaded photos are stored in `data/`. Stop the server before copying this directory for backup. Earlier website orders can appear in the customer account after opening My Orders in the original browser, using the mobile number on the delivery details.
+## Deploy on Netlify
 
-## Deploy the storefront on Netlify
+Connect this repository's `main` branch. Netlify publishes `public/`, routes `/signin` and `/admin` to the sign-in page, and runs the store API as a function. Set these environment variables for the **Functions** scope and redeploy.
 
-Connect the GitHub repository and select `main`. `netlify.toml` builds the public files into `public/` and maps `/signin` and `/admin` to the sign-in page. If the site was uploaded manually, build with `node build-netlify.js` and deploy through the Netlify CLI or link the repository so the API function deploys with the pages.
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project HTTPS URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Project publishable key beginning `sb_publishable_` |
+| `SUPABASE_SECRET_KEY` | Project backend key beginning `sb_secret_` |
+| `FIRST_CLEAN_ADMIN_EMAIL` | The Google account approved to use Admin |
+| `FIRST_CLEAN_ORIGIN` | Optional. Defaults to `https://first-clean.netlify.app` |
 
-The Netlify function forwards `/api/` and uploaded product photos to the Node backend. To enable accounts, orders, and admin tools:
+Keep the Supabase secret key in Netlify's environment settings. Keep the Google OAuth client secret in Supabase. To verify setup, open `/api/auth/google`, then test a customer order and confirm that it appears in both My Orders and the admin dashboard.
 
-For the existing First Clean site, [review the Render deployment](https://render.com/deploy?repo=https://github.com/Deepshikha2620/first-clean). The blueprint prepares the settings below for one paid Node service with a 1 GB persistent disk. Enter the admin mobile and Twilio values in Render's private fields.
+## Local preview
 
-1. Run `node server.js` on a Node.js 24 host with HTTPS and a persistent volume. Set `FIRST_CLEAN_HOST=0.0.0.0`, `PORT` to the host's service port, and `FIRST_CLEAN_DATA_DIR` to the mounted volume. Keep the database and the uploaded photos together. Set `FIRST_CLEAN_ORIGIN` to the exact storefront origin, currently `https://first-clean.netlify.app`.
-2. Set `FIRST_CLEAN_ADMIN_MOBILE` and the three Twilio Verify variables in the backend host's environment. The backend sends real codes by SMS. The local test-code mode is only for local development.
-3. Add `FIRST_CLEAN_BACKEND_URL` in Netlify's environment variables with Functions scope. Use the backend's HTTPS origin, without a path. Redeploy `main` after saving it.
+Run `node server.js` with Node.js 24 to preview the storefront at `http://127.0.0.1:8000/`. For local Google sign-in, set the same variables in the ignored `.env` file, set `FIRST_CLEAN_ORIGIN=http://127.0.0.1:8000`, and add `http://127.0.0.1:8000/api/auth/google/callback/*` to the Supabase redirect allowlist. Use a development Supabase project for test orders.
 
-Open `/signin` on the deployed site to check the page. `GET /api/auth/otp` should return `{"available":true,"local":false}` when SMS is configured on the connected backend. The existing local `data/` directory stays private and is not deployed by Netlify.
+Existing local SQLite records and images stay in `data/`. A new Supabase project starts with the catalog seed. Local orders need a separate import that maps each order to its verified Google account.

@@ -1,10 +1,12 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { Readable } = require("node:stream");
 const { createHash, randomBytes } = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const seedProducts = require("./products");
 const { createOtpProvider } = require("./otp");
+const { fail, textField, orderAddress, catalogVariants, photoFile } = require("./store-values");
 
 const root = __dirname;
 const mediaTypes = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4" };
@@ -36,18 +38,8 @@ function renderCatalogCard(product) {
   return `<article class="card" id="prod-${escapeHtml(product.id)}">${photo}<div class="card-body"><h3>${name}</h3>${sizes}</div></article>`;
 }
 
-function fail(status, message, code) {
-  throw Object.assign(new Error(message), { status, code });
-}
-
 function digest(value) {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function textField(value, label, max, required = true) {
-  if (!required && (value === undefined || value === "")) return "";
-  if (typeof value !== "string" || !value.trim() || value.trim().length > max) fail(400, `Enter a valid ${label}.`);
-  return value.trim();
 }
 
 async function readJson(req, limit = 32 * 1024) {
@@ -71,59 +63,7 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function orderAddress(input) {
-  const address = input || {};
-  const result = {
-    coName: textField(address.coName, "name", 60),
-    coPhone: textField(address.coPhone, "10-digit phone number", 10),
-    coEmail: textField(address.coEmail, "email", 80, false),
-    coAddr: textField(address.coAddr, "delivery address", 200),
-    coLandmark: textField(address.coLandmark, "landmark", 80, false),
-    coCity: textField(address.coCity, "city", 40),
-    coPin: textField(address.coPin, "pincode", 6)
-  };
-  if (!/^[6-9]\d{9}$/.test(result.coPhone) || !/^[1-9]\d{5}$/.test(result.coPin)) fail(400, "Check the phone number and pincode.");
-  if (result.coEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.coEmail)) fail(400, "Enter a valid email address.");
-  return result;
-}
-
-function catalogVariants(variants) {
-  if (!Array.isArray(variants) || variants.length < 1 || variants.length > 20) fail(400, "Enter between 1 and 20 sizes.");
-  const sizes = new Map();
-  const stock = new Map();
-  for (const variant of variants) {
-    const size = textField(variant?.size, "size", 30);
-    if (sizes.has(size)) fail(400, "Each size must be unique.");
-    const { price, quantity } = variant;
-    const paise = Math.round(price * 100);
-    if (typeof price !== "number" || !(paise > 0 && paise <= 100000000) || paise / 100 !== price) {
-      fail(400, "Enter a valid price in rupees with up to two decimal places.");
-    }
-    if (quantity !== null && (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > 1000000)) {
-      fail(400, "Enter a whole stock quantity between 0 and 1,000,000, or leave it blank.");
-    }
-    sizes.set(size, paise / 100);
-    stock.set(size, quantity);
-  }
-  return { sizes: Object.fromEntries(sizes), stock: Object.fromEntries(stock) };
-}
-
-function photoFile(image) {
-  if (!image) return null;
-  if (typeof image !== "string") fail(400, "Choose a JPEG, PNG, or WebP photo.");
-  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
-  if (!match) fail(400, "Choose a JPEG, PNG, or WebP photo.");
-  const bytes = Buffer.from(match[2], "base64");
-  if (bytes.length > 2 * 1024 * 1024) fail(413, "Choose a photo smaller than 2 MB.");
-  const extension = match[1];
-  const isJpeg = bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
-  const isPng = bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isWebp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
-  if (!({ jpeg: isJpeg, png: isPng, webp: isWebp })[extension]) fail(400, "The photo format does not match its file type.");
-  return { bytes, name: `${randomBytes(16).toString("hex")}.${extension}` };
-}
-
-function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otpProvider = createOtpProvider(), adminMobile = process.env.FIRST_CLEAN_ADMIN_MOBILE } = {}) {
+function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otpProvider = createOtpProvider(), adminMobile = process.env.FIRST_CLEAN_ADMIN_MOBILE, cloudStore } = {}) {
   if (adminMobile && !/^[6-9]\d{9}$/.test(adminMobile)) throw new Error("FIRST_CLEAN_ADMIN_MOBILE must be a 10-digit mobile number.");
   const mediaDir = path.join(dataDir, "media");
   fs.mkdirSync(mediaDir, { recursive: true, mode: 0o700 });
@@ -492,8 +432,22 @@ function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otp
       try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
       catch { fail(400, "Invalid request address."); }
       if (pathname.includes("\0")) fail(400, "Invalid request address.");
+      if (cloudStore && (pathname.startsWith("/api/") || pathname.startsWith("/media/"))) {
+        const body = req.method === "GET" || req.method === "HEAD" ? {} : { body: Readable.toWeb(req), duplex: "half" };
+        const reply = await cloudStore(new Request(new URL(req.url, origin), { method: req.method, headers: req.headers, ...body }));
+        const headers = Object.fromEntries(reply.headers);
+        const cookies = reply.headers.getSetCookie();
+        if (cookies.length) headers["set-cookie"] = cookies;
+        res.writeHead(reply.status, headers);
+        if (!reply.body) return res.end();
+        const stream = Readable.fromWeb(reply.body);
+        stream.on("error", () => res.destroy());
+        res.on("close", () => stream.destroy());
+        return stream.pipe(res);
+      }
       const route = `${req.method} ${pathname}`;
       if (pathname.startsWith("/api/")) {
+        if (route === "GET /api/auth/google") return json(res, 200, { available: false, adminAvailable: false });
         if (req.method === "POST" && (!trustedOrigin(req) || req.headers["sec-fetch-site"] === "cross-site")) fail(403, "Open the store directly to continue.");
         if (pathname === "/api/auth/otp" || pathname.startsWith("/api/auth/otp/")) return await otpApi(req, res, route);
         if (pathname.startsWith("/api/admin/")) return await adminApi(req, res, route);
@@ -518,17 +472,26 @@ function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otp
   return server;
 }
 
-if (require.main === module) {
+async function startServer() {
   const localConfig = path.join(root, ".env");
   if (fs.existsSync(localConfig)) process.loadEnvFile(localConfig);
   const port = Number(process.env.PORT || 8000);
+  const origin = process.env.FIRST_CLEAN_ORIGIN || `http://127.0.0.1:${port}`;
+  let cloudStore;
+  if (process.env.SUPABASE_URL) {
+    const { createSupabaseStore } = await import("./netlify/functions/store.mjs");
+    cloudStore = createSupabaseStore({ ...process.env, FIRST_CLEAN_ORIGIN: origin });
+  }
   const server = createStorefrontServer({
     dataDir: process.env.FIRST_CLEAN_DATA_DIR,
-    origin: process.env.FIRST_CLEAN_ORIGIN
+    origin: cloudStore ? origin : process.env.FIRST_CLEAN_ORIGIN,
+    cloudStore
   });
   server.listen(port, process.env.FIRST_CLEAN_HOST || "127.0.0.1", () => {
     console.log(`First Clean is running at http://127.0.0.1:${server.address().port}/`);
   });
 }
+
+if (require.main === module) startServer().catch((error) => { console.error(error.message); process.exitCode = 1; });
 
 module.exports = { createStorefrontServer, renderCatalogCard };

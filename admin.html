@@ -24,22 +24,10 @@
       <button type="button" id="customerRole" class="orders-btn" aria-pressed="true">Customer</button>
       <button type="button" id="adminRole" class="orders-btn" aria-pressed="false">Admin</button>
     </div>
-    <section id="otpSignIn" class="admin-panel admin-signin" aria-labelledby="otpTitle">
-      <h2 id="otpTitle">Enter your mobile number</h2>
-      <p class="small" id="otpHint">We’ll send a one-time code to sign you in.</p>
-      <form id="otpForm" class="admin-form">
-        <label id="otpPhoneField">Mobile number
-          <span class="phone-entry"><span aria-hidden="true">+91</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" required></span>
-        </label>
-        <label id="otpCodeField" hidden>One-time code
-          <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" disabled>
-        </label>
-        <button class="btn btn-green" id="otpSubmit" disabled>Send code</button>
-        <div id="otpActions" class="admin-actions" hidden>
-          <button type="button" class="link-btn" id="otpEdit">Change number</button>
-          <button type="button" class="orders-btn" id="otpResend">Resend code</button>
-        </div>
-      </form>
+    <section id="googleSignIn" class="admin-panel admin-signin" aria-labelledby="googleTitle">
+      <h2 id="googleTitle">Use your Google account</h2>
+      <p class="small" id="googleHint">Sign in to shop and see your orders.</p>
+      <button type="button" class="btn btn-green" id="googleButton" disabled>Continue with Google</button>
     </section>
     <section id="customerAccount" class="admin-panel admin-signin" aria-labelledby="customerAccountTitle" hidden>
       <h2 id="customerAccountTitle">Your account</h2>

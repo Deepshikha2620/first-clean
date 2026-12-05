@@ -1,14 +1,10 @@
 const byId = (id) => document.getElementById(id);
-const otpForm = byId("otpForm");
 const productForm = byId("productForm");
 const variants = byId("variantRows");
 const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const labels = { placed: "Placed", accepted: "Order accepted", delivered: "Delivered" };
-let otpAvailable = false;
-let localOtp = false;
-let awaitingCode = false;
-let resendTimer;
+let googleAvailable = false;
 let role = new URLSearchParams(location.search).get("role") === "admin" || /^\/admin(?:\.html)?$/.test(location.pathname) ? "admin" : "customer";
 let activePanel = "orders";
 let products = [];
@@ -44,34 +40,15 @@ function handleError(error) {
   message(error.message, true);
 }
 
-function setOtpStage(codeStage) {
-  awaitingCode = codeStage;
-  byId("otpPhoneField").hidden = codeStage;
-  byId("otpCodeField").hidden = !codeStage;
-  byId("otpActions").hidden = !codeStage;
-  otpForm.elements.phone.disabled = codeStage;
-  otpForm.elements.phone.required = !codeStage;
-  otpForm.elements.code.disabled = !codeStage;
-  otpForm.elements.code.required = codeStage;
-  otpForm.elements.code.value = "";
-  byId("otpTitle").textContent = codeStage ? "Enter your one-time code" : "Enter your mobile number";
-  byId("otpHint").textContent = codeStage
-    ? (localOtp ? "Enter the one-time test code for this preview." : `Code sent to +91 ${otpForm.elements.phone.value}.`)
-    : (localOtp ? "SMS delivery is not connected in this preview." : "We’ll send a one-time code to sign you in.");
-  byId("otpSubmit").textContent = codeStage ? "Verify and sign in" : localOtp ? "Generate test code" : "Send code";
-  byId("otpResend").textContent = localOtp ? "Generate another test code" : "Resend code";
-}
-
-async function prepareOtp() {
+async function prepareGoogleSignIn() {
   const requestedRole = role;
-  const status = await api("/api/auth/otp");
+  const status = await api("/api/auth/google");
   if (role !== requestedRole) return;
-  otpAvailable = status.available;
-  localOtp = status.local;
-  setOtpStage(false);
-  byId("otpSignIn").hidden = false;
-  byId("otpSubmit").disabled = !otpAvailable;
-  if (!otpAvailable) message("SMS sign-in is not available yet.", true);
+  googleAvailable = role === "admin" ? status.adminAvailable : status.available;
+  byId("googleSignIn").hidden = false;
+  byId("googleButton").disabled = !googleAvailable;
+  if (!status.available) message("Google sign-in is waiting for the store’s Supabase connection.", true);
+  else if (!googleAvailable) message("Admin sign-in is waiting for an approved Google account.", true);
 }
 
 async function showSession() {
@@ -79,7 +56,7 @@ async function showSession() {
   if (role !== "admin") return;
   byId("dashboard").hidden = !session.signedIn;
   byId("logout").hidden = !session.signedIn;
-  byId("otpSignIn").hidden = session.signedIn;
+  byId("googleSignIn").hidden = session.signedIn;
   if (session.signedIn) return refreshPanel();
   products = [];
   orders = [];
@@ -87,88 +64,51 @@ async function showSession() {
   byId("adminProducts").replaceChildren();
   productForm.hidden = true;
   productForm.reset();
-  await prepareOtp();
+  await prepareGoogleSignIn();
 }
 
 async function showCustomerSession() {
   const { customer } = await api("/api/customer/session");
   if (role !== "customer") return;
-  byId("otpSignIn").hidden = Boolean(customer);
+  byId("googleSignIn").hidden = Boolean(customer);
   byId("customerAccount").hidden = !customer;
-  if (!customer) return prepareOtp();
+  if (!customer) return prepareGoogleSignIn();
   const next = new URLSearchParams(location.search).get("next");
   if (next === "checkout" || next === "orders") return location.replace(`/#${next}`);
-  byId("customerIdentity").textContent = [customer.name, customer.phone].filter(Boolean).join(" · ");
+  byId("customerIdentity").textContent = [customer.name, customer.email || customer.phone].filter(Boolean).join(" · ");
 }
 
 function showRole(nextRole) {
   role = nextRole;
-  otpForm.reset();
-  clearTimeout(resendTimer);
-  setOtpStage(false);
+  googleAvailable = false;
   message();
   byId("customerRole").setAttribute("aria-pressed", String(role === "customer"));
   byId("adminRole").setAttribute("aria-pressed", String(role === "admin"));
   byId("accountTitle").textContent = role === "admin" ? "First Clean Admin" : "Sign in to First Clean";
+  byId("googleHint").textContent = role === "admin" ? "Use the Google account approved for First Clean admin access." : "Sign in to shop and see your orders.";
   byId("dashboard").hidden = true;
   byId("logout").hidden = true;
   byId("customerAccount").hidden = true;
-  byId("otpSubmit").disabled = true;
+  byId("googleSignIn").hidden = false;
+  byId("googleButton").disabled = true;
   (role === "admin" ? showSession() : showCustomerSession()).catch(handleError);
 }
 
-async function requestCode() {
-  const requestedRole = role;
-  const result = await api("/api/auth/otp/request", { role, phone: otpForm.elements.phone.value.trim() });
-  if (role !== requestedRole) return;
-  localOtp = result.local;
-  setOtpStage(true);
-  otpForm.elements.code.focus();
-  const resend = byId("otpResend");
-  resend.disabled = true;
-  clearTimeout(resendTimer);
-  resendTimer = setTimeout(() => { resend.disabled = false; }, result.resendAfter * 1000);
-}
-
-otpForm.onsubmit = async (event) => {
-  event.preventDefault();
-  if (!otpAvailable) return;
-  const button = byId("otpSubmit");
+byId("googleButton").onclick = async () => {
+  if (!googleAvailable) return;
+  const button = byId("googleButton");
   const requestedRole = role;
   button.disabled = true;
   message();
   try {
-    if (!awaitingCode) {
-      await requestCode();
-    } else {
-      await api("/api/auth/otp/verify", { role, code: otpForm.elements.code.value.trim() });
-      if (role !== requestedRole) return;
-      otpForm.reset();
-      await (role === "admin" ? showSession() : showCustomerSession());
-    }
+    const next = new URLSearchParams(location.search).get("next");
+    const { url } = await api("/api/auth/google/start", { role, next });
+    if (role !== requestedRole) return;
+    location.assign(url);
   } catch (error) {
-    if (role === requestedRole) {
-      if (error.code === "otp_expired") byId("otpResend").disabled = false;
-      handleError(error);
-    }
-  } finally {
-    if (role === requestedRole) button.disabled = !otpAvailable;
-  }
-};
-
-byId("otpEdit").onclick = () => {
-  message();
-  setOtpStage(false);
-  otpForm.elements.phone.focus();
-};
-byId("otpResend").onclick = async () => {
-  const button = byId("otpResend");
-  button.disabled = true;
-  message();
-  try { await requestCode(); }
-  catch (error) {
+    if (role !== requestedRole) return;
+    button.disabled = !googleAvailable;
     handleError(error);
-    button.disabled = false;
   }
 };
 byId("customerRole").onclick = () => showRole("customer");
@@ -364,3 +304,11 @@ setInterval(() => {
   if (!document.hidden && !byId("dashboard").hidden && activePanel === "orders") refreshPanel().catch(handleError);
 }, 10000);
 showRole(role);
+const authError = new URLSearchParams(location.search).get("auth");
+const authMessages = {
+  expired: "This sign-in attempt expired. Continue with Google again.",
+  failed: "Google sign-in could not be completed. Please try again.",
+  admin: "This Google account is not approved for First Clean admin access.",
+  unavailable: "The store could not complete sign-in. Please try again later."
+};
+if (Object.hasOwn(authMessages, authError)) message(authMessages[authError], true);

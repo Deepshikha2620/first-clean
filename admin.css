@@ -6,11 +6,8 @@
 .admin-panel { padding: clamp(1rem, 3vw, 1.5rem); background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
 .admin-signin { max-width: 28rem; margin-top: 1.5rem; }
 .admin-signin .admin-actions { margin-top: .85rem; }
-.admin-actions[hidden] { display: none; }
 .admin-signin .link-btn { justify-self: start; margin-bottom: 0; }
 .sign-in-options { margin-bottom: .65rem; }
-.phone-entry { display: flex; align-items: center; gap: .65rem; }
-.phone-entry > span { color: var(--muted); }
 .admin-form { display: grid; gap: .85rem; align-content: start; }
 .admin-form[hidden], .admin-form label[hidden] { display: none; }
 .admin-form label, .admin-heading label { display: grid; gap: .25rem; font-weight: 650; }

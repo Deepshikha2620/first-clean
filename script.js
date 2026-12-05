@@ -159,7 +159,7 @@ function updateAccountLink() {
 
 async function loadCustomer() {
   const { customer: profile } = await storeApi("/api/customer/session");
-  if (customer?.phone !== profile?.phone) clearOrderHistory();
+  if ((customer?.id || customer?.phone) !== (profile?.id || profile?.phone)) clearOrderHistory();
   customer = profile;
   updateAccountLink();
   return profile;
@@ -433,7 +433,7 @@ async function openCheckout() {
     return;
   }
   if (!cart.length) return;
-  const saved = profile.address || { coName: profile.name, coPhone: profile.phone };
+  const saved = profile.address || { coName: profile.name, coPhone: profile.phone, coEmail: profile.email };
   ADDR_FIELDS.forEach((id) => { document.getElementById(id).value = saved[id] || ""; });
   updateCheckoutSummary();
   coError.textContent = "";
@@ -448,25 +448,6 @@ function closeCheckout() { modal.hidden = true; }
 
 const fullAddress = (a) => `${a.coAddr}${a.coLandmark ? `, ${a.coLandmark}` : ""}, ${a.coCity} - ${a.coPin}`;
 const fmtDate = (iso) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
-
-function readLegacyOrders() {
-  try {
-    const saved = JSON.parse(readLocal("fc_orders"));
-    if (Array.isArray(saved)) return saved;
-  } catch { /* Leave unreadable browser history alone. */ }
-  return [];
-}
-
-async function importLegacyOrders(phone) {
-  const keys = readLegacyOrders().filter((order) => order?.addr?.coPhone === phone && /^[a-f0-9]{64}$/.test(order.trackingCode))
-    .slice(0, 50).map((order) => order.trackingCode);
-  if (!keys.length) return;
-  const { imported } = await storeApi("/api/customer/import-orders", { keys });
-  if (imported.length) {
-    const ids = new Set(imported);
-    localStorage.setItem("fc_orders", JSON.stringify(readLegacyOrders().filter((order) => !ids.has(order?.id))));
-  }
-}
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -581,7 +562,7 @@ modal.onclick = (e) => { if (e.target === modal) closeCheckout(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeCheckout(); });
 
 function checkoutRequestId(addr, items) {
-  const signature = JSON.stringify({ phone: customer?.phone, addr, items: items.map(({ id, size, qty }) => ({ id, size, qty })) });
+  const signature = JSON.stringify({ account: customer?.id || customer?.phone, addr, items: items.map(({ id, size, qty }) => ({ id, size, qty })) });
   const previous = JSON.parse(sessionStorage.getItem("fc_checkout_attempt") || "null");
   if (previous?.signature === signature && previous.requestId) return previous.requestId;
   const requestId = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -678,13 +659,12 @@ function showOrder(order) {
 
 async function refreshOrderStatuses() {
   if (refreshingOrders || !customer) return;
-  const phone = customer.phone;
+  const account = customer.id || customer.phone;
   refreshingOrders = true;
   orderRefresh.disabled = true;
   try {
-    await importLegacyOrders(phone).catch(() => {});
     const { orders } = await storeApi("/api/customer/orders");
-    if (customer?.phone !== phone) return;
+    if ((customer?.id || customer?.phone) !== account) return;
     if (!document.getElementById("ordersList").children.length || JSON.stringify(orders) !== JSON.stringify(accountOrders)) {
       accountOrders = orders;
       renderOrderList();
@@ -693,7 +673,7 @@ async function refreshOrderStatuses() {
     }
     ordersMessage.textContent = "";
   } catch (error) {
-    if (error.status === 401 && customer?.phone === phone) {
+    if (error.status === 401 && (customer?.id || customer?.phone) === account) {
       customer = null;
       clearOrderHistory();
       updateAccountLink();
