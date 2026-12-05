@@ -420,6 +420,7 @@ const coForm = document.getElementById("coForm");
 const coDone = document.getElementById("coDone");
 const ADDR_FIELDS = ["coName", "coPhone", "coEmail", "coAddr", "coLandmark", "coCity", "coPin"];
 let lastOrder = null;
+let guestCartPending = false;
 let checkoutProfile = null;
 let checkoutOpening = false;
 let orderSubmitting = false;
@@ -579,6 +580,7 @@ const sendReceiptToCustomer = (o) =>
 
 function showOrderConfirmation(order, whatsappOpened) {
   lastOrder = order;
+  guestCartPending = Boolean(order.request && !whatsappOpened);
   document.getElementById("doneTitle").textContent = t(order.request ? "guest_done" : "order_done");
   document.getElementById("doneMessage").textContent = t(order.request ? "guest_done_msg" : "order_done_msg");
   document.getElementById("doneOrders").hidden = Boolean(order.request);
@@ -618,6 +620,35 @@ function whatsappOrderRequest(addr, items) {
   };
 }
 
+function removeOrderedItems(items) {
+  for (const item of cart) {
+    item.qty -= items.find((ordered) => ordered.id === item.id && ordered.size === item.size)?.qty || 0;
+  }
+  cart = cart.filter((item) => item.qty > 0);
+  saveCart();
+}
+
+function openWhatsAppTab() {
+  try {
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    return tab;
+  } catch {
+    return null;
+  }
+}
+
+function showOrderInWhatsApp(order, tab) {
+  if (!tab || tab.closed) return false;
+  try {
+    tab.location.replace(waLink(receiptText(order)));
+    return true;
+  } catch {
+    tab.close();
+    return false;
+  }
+}
+
 coForm.onsubmit = async (event) => {
   event.preventDefault();
   if (orderSubmitting || !cart.length || !cart.every(canOrder)) return;
@@ -628,11 +659,7 @@ coForm.onsubmit = async (event) => {
   coSubmit.disabled = true;
   coError.textContent = "";
   // Open the tab during the click so browsers can allow it after checkout saves.
-  let whatsappTab;
-  try {
-    whatsappTab = window.open("about:blank", "_blank");
-    if (whatsappTab) whatsappTab.opener = null;
-  } catch { /* The order confirmation offers a WhatsApp button if opening the tab fails. */ }
+  const whatsappTab = openWhatsAppTab();
   try {
     const { order } = profile
       ? await storeApi("/api/orders", { addr, items, requestId: checkoutRequestId(addr, items) })
@@ -642,20 +669,10 @@ coForm.onsubmit = async (event) => {
       return;
     }
     if (!order) throw Error(t("checkout_unavailable"));
-    let whatsappOpened = false;
-    if (whatsappTab && !whatsappTab.closed) {
-      try {
-        whatsappTab.location.replace(waLink(receiptText(order)));
-        whatsappOpened = true;
-      } catch { whatsappTab.close(); }
-    }
+    const whatsappOpened = showOrderInWhatsApp(order, whatsappTab);
     showOrderConfirmation(order, whatsappOpened);
+    if (!guestCartPending) removeOrderedItems(items);
     if (!order.request) {
-      for (const item of cart) {
-        item.qty -= items.find((ordered) => ordered.id === item.id && ordered.size === item.size)?.qty || 0;
-      }
-      cart = cart.filter((item) => item.qty > 0);
-      saveCart();
       sessionStorage.removeItem("fc_checkout_attempt");
       refreshCatalog().catch(() => {});
     }
@@ -782,7 +799,14 @@ document.getElementById("printOrder").onclick = () => printReceipt(viewingOrder)
 document.getElementById("printDone").onclick = () => printReceipt(lastOrder);
 document.getElementById("waOrder").onclick = () => sendReceiptToCustomer(viewingOrder);
 document.getElementById("waDone").onclick = () => sendReceiptToCustomer(lastOrder);
-document.getElementById("waOwnerDone").onclick = () => window.open(waLink(receiptText(lastOrder)), "_blank", "noopener");
+document.getElementById("waOwnerDone").onclick = () => {
+  if (!lastOrder || !showOrderInWhatsApp(lastOrder, openWhatsAppTab())) return;
+  document.getElementById("whatsappStatus").textContent = t("whatsapp_opened");
+  if (guestCartPending) {
+    guestCartPending = false;
+    removeOrderedItems(lastOrder.items);
+  }
+};
 
 document.getElementById("contactForm").onsubmit = (e) => {
   e.preventDefault();
