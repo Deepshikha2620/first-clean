@@ -276,11 +276,6 @@ function renderProducts() {
     btn.textContent = t("add");
     btn.onclick = () => addToCart(p.id, select.value);
 
-    const whatsapp = el("button", "btn btn-green card-whatsapp", t("checkout"));
-    whatsapp.type = "button";
-    whatsapp.setAttribute("aria-label", `${t("checkout")} — ${name}`);
-    whatsapp.onclick = () => openCheckout({ id: p.id, size: select.value });
-
     const stepper = document.createElement("div");
     stepper.className = "qty-stepper";
     const minus = document.createElement("button");
@@ -306,7 +301,6 @@ function renderProducts() {
       const item = cart.find((c) => c.id === p.id && c.size === select.value);
       btn.hidden = !!item;
       btn.disabled = stock === 0;
-      whatsapp.disabled = stock === 0;
       stepper.hidden = !item;
       if (item) count.textContent = item.qty;
       plus.disabled = Boolean(item && item.qty >= stockLimit(p, select.value));
@@ -316,7 +310,7 @@ function renderProducts() {
     cardUpdaters.push(update);
     update();
 
-    actions.append(select, btn, stepper, whatsapp);
+    actions.append(select, btn, stepper);
     body.append(h3, pDesc, price, availability, actions);
     card.append(imgBox, body);
     cards.appendChild(card);
@@ -426,23 +420,17 @@ const coForm = document.getElementById("coForm");
 const coDone = document.getElementById("coDone");
 const ADDR_FIELDS = ["coName", "coPhone", "coEmail", "coAddr", "coLandmark", "coCity", "coPin"];
 let lastOrder = null;
-let checkoutSelection = null;
 let checkoutProfile = null;
 let checkoutOpening = false;
 let orderSubmitting = false;
 
 const coError = document.getElementById("coError");
 const coSubmit = coForm.querySelector('button[type="submit"]');
-const coQuantity = document.getElementById("coQty");
 
 function showStep(step) {
   coForm.hidden = step !== coForm;
   coDone.hidden = step !== coDone;
   modal.setAttribute("aria-labelledby", step === coForm ? "coTitle" : "doneTitle");
-}
-
-function checkoutItems() {
-  return checkoutSelection ? [{ ...checkoutSelection, qty: coQuantity.valueAsNumber }] : cart;
 }
 
 function canOrder(item) {
@@ -452,14 +440,13 @@ function canOrder(item) {
 }
 
 function updateCheckoutSummary() {
-  const items = checkoutItems();
-  if (checkoutSelection) coQuantity.max = stockLimit(findProduct(checkoutSelection.id), checkoutSelection.size);
-  coSubmit.disabled = orderSubmitting || !items.length || !items.every(canOrder);
-  const lines = items.filter((item) => findProduct(item.id)).map((item) => {
+  const ready = cart.length > 0 && cart.every(canOrder);
+  coSubmit.disabled = orderSubmitting || !ready;
+  const lines = cart.filter((item) => findProduct(item.id)).map((item) => {
     const name = productText(findProduct(item.id))[0];
     return canOrder(item) ? `${name} (${item.size}) × ${item.qty} = ${money(orderTotal([item]))}` : `${name} (${item.size})`;
   });
-  if (items.length && items.every(canOrder)) lines.push(`${t("total")}: ${money(orderTotal(items))}`);
+  if (ready) lines.push(`${t("total")}: ${money(cartTotal())}`);
   else lines.push(t("checkout_stock"));
   document.getElementById("coSummary").textContent = lines.join("\n");
 }
@@ -474,16 +461,11 @@ function updateCheckoutMode() {
   coSubmit.textContent = t(guest ? "open_whatsapp" : "place_whatsapp");
 }
 
-async function openCheckout(selection = null) {
-  if ((!selection && !cart.length) || checkoutOpening || orderSubmitting) return;
+async function openCheckout() {
+  if (!cart.length || checkoutOpening || orderSubmitting) return;
   checkoutOpening = true;
   checkoutProfile = await loadCustomer().catch(() => null);
   checkoutOpening = false;
-  checkoutSelection = selection;
-  coQuantity.value = "1";
-  coQuantity.disabled = !selection;
-  document.getElementById("coQuickQuantity").hidden = !selection;
-
   const saved = checkoutProfile?.address || { coName: checkoutProfile?.name, coPhone: checkoutProfile?.phone, coEmail: checkoutProfile?.email };
   ADDR_FIELDS.forEach((id) => { document.getElementById(id).value = saved[id] || ""; });
   updateCheckoutMode();
@@ -492,10 +474,8 @@ async function openCheckout(selection = null) {
   showStep(coForm);
   toggleCart(false);
   modal.hidden = false;
-  (selection ? coQuantity : document.getElementById("coName")).focus();
+  document.getElementById("coName").focus();
 }
-
-coQuantity.oninput = updateCheckoutSummary;
 
 function closeCheckout() { modal.hidden = true; }
 
@@ -615,7 +595,7 @@ function showOrderConfirmation(order, whatsappOpened) {
   showStep(coDone);
 }
 
-document.getElementById("payPlaceBtn").onclick = () => openCheckout();
+document.getElementById("payPlaceBtn").onclick = openCheckout;
 document.getElementById("coClose").onclick = closeCheckout;
 modal.onclick = (e) => { if (e.target === modal) closeCheckout(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeCheckout(); });
@@ -640,10 +620,9 @@ function whatsappOrderRequest(addr, items) {
 
 coForm.onsubmit = async (event) => {
   event.preventDefault();
-  const selection = checkoutItems();
-  if (orderSubmitting || !selection.length || !selection.every(canOrder)) return;
+  if (orderSubmitting || !cart.length || !cart.every(canOrder)) return;
   const profile = checkoutProfile;
-  const items = selection.map((item) => ({ ...item, price: itemPrice(item) }));
+  const items = cart.map((item) => ({ ...item, price: itemPrice(item) }));
   const addr = Object.fromEntries(ADDR_FIELDS.map((id) => [id, document.getElementById(id).value.trim()]));
   orderSubmitting = true;
   coSubmit.disabled = true;
@@ -672,13 +651,11 @@ coForm.onsubmit = async (event) => {
     }
     showOrderConfirmation(order, whatsappOpened);
     if (!order.request) {
-      if (!checkoutSelection) {
-        for (const item of cart) {
-          item.qty -= items.find((ordered) => ordered.id === item.id && ordered.size === item.size)?.qty || 0;
-        }
-        cart = cart.filter((item) => item.qty > 0);
-        saveCart();
+      for (const item of cart) {
+        item.qty -= items.find((ordered) => ordered.id === item.id && ordered.size === item.size)?.qty || 0;
       }
+      cart = cart.filter((item) => item.qty > 0);
+      saveCart();
       sessionStorage.removeItem("fc_checkout_attempt");
       refreshCatalog().catch(() => {});
     }

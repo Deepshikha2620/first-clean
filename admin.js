@@ -53,7 +53,7 @@ async function prepareSignIn() {
   if (!googleAvailable && !emailAvailable) {
     message(role === "admin"
       ? "Connect Supabase and Google and set an approved Google account to enable admin sign-in."
-      : "Account sign-in is unavailable right now. You can still order on WhatsApp from any product card.", true);
+      : "Account sign-in is unavailable right now. You can still order on WhatsApp from your cart.", true);
   }
 }
 

@@ -1,6 +1,6 @@
 # First Clean storefront
 
-First Clean supports Cash on Delivery from any product card or from the cart. Checkout opens a prefilled message to First Clean in WhatsApp and generates a printable receipt. The customer presses **Send** in WhatsApp.
+Customers add products to their cart for Cash on Delivery. Checkout opens a prefilled message to First Clean in WhatsApp and generates a printable receipt. The customer presses **Send** in WhatsApp.
 
 Guest checkout creates a WhatsApp request with a reference number. First Clean confirms availability and delivery in the chat. Customers can sign in with a six-digit email code or Google to save orders in **My Orders**. The administrator's approved Google account can manage products, stock and the status of saved orders.
 
