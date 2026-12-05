@@ -56,9 +56,10 @@ function setOtpStage(codeStage) {
   otpForm.elements.code.value = "";
   byId("otpTitle").textContent = codeStage ? "Enter your one-time code" : "Enter your mobile number";
   byId("otpHint").textContent = codeStage
-    ? (localOtp ? "Find the test code in the local server log." : `Code sent to +91 ${otpForm.elements.phone.value}.`)
-    : (localOtp ? "The test code appears in the local server log." : "We’ll send a one-time code to sign you in.");
-  byId("otpSubmit").textContent = codeStage ? "Verify and sign in" : "Send code";
+    ? (localOtp ? "Enter the one-time test code for this preview." : `Code sent to +91 ${otpForm.elements.phone.value}.`)
+    : (localOtp ? "SMS delivery is not connected in this preview." : "We’ll send a one-time code to sign you in.");
+  byId("otpSubmit").textContent = codeStage ? "Verify and sign in" : localOtp ? "Generate test code" : "Send code";
+  byId("otpResend").textContent = localOtp ? "Generate another test code" : "Resend code";
 }
 
 async function prepareOtp() {

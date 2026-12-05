@@ -253,7 +253,6 @@ function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otp
       if (role !== "customer" && role !== "admin") fail(400, "Choose Customer or Admin.");
       if (role === "admin" && !adminMobile) fail(503, "The admin mobile number has not been configured.");
       if (role === "admin" && phone !== adminMobile) fail(403, "Enter the admin mobile number.");
-      if (role === "customer" && phone === adminMobile) fail(400, "Use the Admin tab to sign in with this number.");
       limitOtpSends(req, phone);
       for (const [key, entry] of otpChallenges) if (entry.expires <= Date.now()) otpChallenges.delete(key);
       let reference;
@@ -287,6 +286,8 @@ function createStorefrontServer({ dataDir = path.join(root, "data"), origin, otp
         // Keep legacy password columns available for existing databases without creating password credentials.
         db.prepare("INSERT OR IGNORE INTO customers (phone, name, salt, hash) VALUES (?, '', '', '')").run(challenge.phone);
       }
+      const phoneLimit = otpRequests.get(`phone:${challenge.phone}`);
+      if (phoneLimit) phoneLimit.last = 0;
       startSession(req, res, challenge.role, challenge.phone);
       setAuthCookie(res, "fc_otp", "", 0, "/api/auth/otp");
       return json(res, 200, { signedIn: true });
@@ -530,4 +531,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createStorefrontServer };
+module.exports = { createStorefrontServer, renderCatalogCard };

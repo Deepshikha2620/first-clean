@@ -2,3 +2,5 @@
 /debug.log
 /.env
 /.env.*
+/public/
+/.netlify/

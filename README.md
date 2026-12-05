@@ -8,4 +8,14 @@ The dashboard supports product photos, sizes, prices and stock quantities. Leavi
 
 The database and uploaded photos are stored in `data/`. Stop the server before copying this directory for backup. Earlier website orders can appear in the customer account after opening My Orders in the original browser, using the mobile number on the delivery details.
 
-For hosted access, run the backend behind HTTPS with persistent storage and set `FIRST_CLEAN_ORIGIN` to the public origin, for example `https://shop.example.com`. Use `PORT`, `FIRST_CLEAN_HOST` and `FIRST_CLEAN_DATA_DIR` to match the host configuration.
+## Deploy the storefront on Netlify
+
+Connect the GitHub repository and select `main`. `netlify.toml` builds the public files into `public/` and maps `/signin` and `/admin` to the sign-in page. If the site was uploaded manually, build with `node build-netlify.js` and deploy through the Netlify CLI or link the repository so the API function deploys with the pages.
+
+The Netlify function forwards `/api/` and uploaded product photos to the Node backend. To enable accounts, orders, and admin tools:
+
+1. Run `node server.js` on a Node.js 24 host with HTTPS and a persistent volume. Set `FIRST_CLEAN_HOST=0.0.0.0`, `PORT` to the host's service port, and `FIRST_CLEAN_DATA_DIR` to the mounted volume. Keep the database and the uploaded photos together. Set `FIRST_CLEAN_ORIGIN` to the exact storefront origin, currently `https://first-clean.netlify.app`.
+2. Set `FIRST_CLEAN_ADMIN_MOBILE` and the three Twilio Verify variables in the backend host's environment. The backend sends real codes by SMS. The local test-code mode is only for local development.
+3. Add `FIRST_CLEAN_BACKEND_URL` in Netlify's environment variables with Functions scope. Use the backend's HTTPS origin, without a path. Redeploy `main` after saving it.
+
+Open `/signin` on the deployed site to check the page. `GET /api/auth/otp` should return `{"available":true,"local":false}` when SMS is configured on the connected backend. The existing local `data/` directory stays private and is not deployed by Netlify.

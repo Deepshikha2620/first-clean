@@ -35,7 +35,7 @@ function createOtpProvider(env = process.env, write = console.log) {
       }
     };
   }
-  if (env.FIRST_CLEAN_LOCAL_OTP !== "1") return null;
+  if (key || secret || service || env.FIRST_CLEAN_LOCAL_OTP !== "1") return null;
   return {
     local: true,
     async send(phone) {
