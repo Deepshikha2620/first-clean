@@ -47,7 +47,9 @@ async function prepareGoogleSignIn() {
   googleAvailable = role === "admin" ? status.adminAvailable : status.available;
   byId("googleSignIn").hidden = false;
   byId("googleButton").disabled = !googleAvailable;
-  if (!status.available) message("Google sign-in is waiting for the store’s Supabase connection.", true);
+  if (!status.available) message(role === "admin"
+    ? "Connect Supabase and Google to enable admin sign-in."
+    : "Account sign-in is unavailable right now. You can still order on WhatsApp from any product card.", true);
   else if (!googleAvailable) message("Admin sign-in is waiting for an approved Google account.", true);
 }
 
@@ -85,7 +87,7 @@ function showRole(nextRole) {
   byId("customerRole").setAttribute("aria-pressed", String(role === "customer"));
   byId("adminRole").setAttribute("aria-pressed", String(role === "admin"));
   byId("accountTitle").textContent = role === "admin" ? "First Clean Admin" : "Sign in to First Clean";
-  byId("googleHint").textContent = role === "admin" ? "Use the Google account approved for First Clean admin access." : "Sign in to shop and see your orders.";
+  byId("googleHint").textContent = role === "admin" ? "Use the Google account approved for First Clean admin access." : "Sign in to save and track your orders.";
   byId("dashboard").hidden = true;
   byId("logout").hidden = true;
   byId("customerAccount").hidden = true;

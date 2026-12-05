@@ -153,7 +153,7 @@
     <div id="cartItems"></div>
     <div class="drawer-foot">
       <p><span data-i18n="total">Total</span>: ₹<span id="cartTotal">0</span></p>
-      <button id="payPlaceBtn" class="btn btn-red" data-i18n="place_order">Place Order</button>
+      <button id="payPlaceBtn" class="btn btn-green" data-i18n="checkout">Order on WhatsApp</button>
     </div>
   </aside>
   <div id="overlay" class="overlay"></div>
@@ -165,7 +165,12 @@
 
       <form id="coForm">
         <h3 id="coTitle" data-i18n="co_title">Delivery Details</h3>
+        <p id="guestCheckout" class="small" data-i18n="guest_checkout" hidden>Send your request in WhatsApp. First Clean will confirm availability and delivery in the chat.</p>
         <div class="co-grid">
+          <label id="coQuickQuantity" class="co-quantity full" hidden>
+            <span data-i18n="qty">Qty</span>
+            <input id="coQty" type="number" min="1" step="1" inputmode="numeric" required disabled>
+          </label>
           <input id="coName" required maxlength="60" autocomplete="name" data-i18n-ph="ph_name" placeholder="Your name">
           <input id="coPhone" type="tel" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" autocomplete="tel-national" data-i18n-ph="ph_phone10" placeholder="10-digit mobile number">
           <input id="coEmail" type="email" class="full" maxlength="80" autocomplete="email" data-i18n-ph="ph_email" placeholder="Email (to get your receipt)">
@@ -180,12 +185,12 @@
 
         <div id="coSummary" class="co-summary"></div>
         <p id="coError" class="co-error" role="alert"></p>
-        <button type="submit" class="btn btn-red" data-i18n="place_whatsapp">Place order and open WhatsApp</button>
+        <button type="submit" class="btn btn-green">Continue to WhatsApp</button>
       </form>
 
       <div id="coDone" class="co-step" hidden>
-        <h3 data-i18n="order_done">Order placed!</h3>
-        <p data-i18n="order_done_msg">Track your order in My Orders as First Clean accepts and delivers it.</p>
+        <h3 id="doneTitle"></h3>
+        <p id="doneMessage"></p>
         <p id="whatsappStatus" class="small" aria-live="polite"></p>
         <p id="mailStatus" class="small" aria-live="polite"></p>
         <div id="doneReceipt"></div>

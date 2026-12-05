@@ -1,6 +1,8 @@
 # First Clean storefront
 
-First Clean uses Google sign-in through Supabase. Customers view their orders in **My Orders**. The administrator's approved Google account can manage products, stock and order statuses. Cash on Delivery checkout saves the order and opens the order details in WhatsApp. The customer presses **Send** in WhatsApp.
+First Clean supports Cash on Delivery from any product card or from the cart. Checkout opens a prefilled message to First Clean in WhatsApp and generates a printable receipt. The customer presses **Send** in WhatsApp.
+
+Guest checkout creates a WhatsApp request with a reference number. First Clean confirms availability and delivery in the chat. Once Google sign-in through Supabase is configured, signed-in checkout also saves orders in **My Orders**. The administrator's approved Google account can manage products, stock and the status of saved orders.
 
 ## Connect Supabase and Google
 
