@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>First Clean | K. Super Clean Bihar - Home Cleaning Products</title>
+  <meta name="description" content="First Clean by K. Super Clean Bihar - Manufacturer & Distributor of all types of home cleaning products: Hand Wash, Dish Wash, Toilet Cleaner, Floor Cleaner, Bathroom Cleaner, Glass Cleaner. Order on WhatsApp.">
+  <meta name="keywords" content="First Clean, K Super Clean Bihar, cleaning products Bihar, floor cleaner, toilet cleaner, dish wash, hand wash, wholesale cleaning products">
+  <meta property="og:title" content="First Clean - Keep your home spotlessly clean!">
+  <meta property="og:description" content="Highly effective cleaning products. Premium quality. Order now on WhatsApp.">
+  <meta property="og:image" content="assests/card.jpeg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav store-nav">
+      <a href="#home" class="logo"><img src="assests/logo.jpeg" alt="First Clean - House Cleaning Essentials"></a>
+      <nav>
+        <a href="#products" data-i18n="nav_products">Products</a>
+        <a href="#about" data-i18n="nav_about">About</a>
+        <a href="#wholesale" data-i18n="nav_wholesale">Wholesale</a>
+        <a href="#contact" data-i18n="nav_contact">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <select id="langSelect" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button id="ordersBtn" class="orders-btn" data-i18n="my_orders">My Orders</button>
+        <button id="cartBtn" class="cart-btn" aria-label="Cart">
+          <span data-i18n="cart">Cart</span> (<span id="cartCount">0</span>)
+        </button>
+      </div>
+      <a href="/signin" id="accountLink" class="account-link"><span class="account-icon" aria-hidden="true"></span><span id="accountLinkLabel" data-i18n="sign_in">Sign in</span></a>
+    </div>
+  </header>
+
+  <section id="home" class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <h1 data-i18n="hero_title">Keep your home spotlessly clean!</h1>
+        <p class="hero-sub" data-i18n="hero_sub">Highly effective cleaning products from K. Super Clean Bihar.</p>
+        <div class="hero-buttons">
+          <a href="#products" class="btn btn-red" data-i18n="shop_now">SHOP NOW!</a>
+          <a id="heroWhatsapp" class="btn btn-green" target="_blank" rel="noopener" data-i18n="order_whatsapp">Order on WhatsApp</a>
+        </div>
+        <div class="badge" data-i18n="premium">PREMIUM QUALITY</div>
+        <div class="product-ticker">
+          <div id="tickerTrack" class="ticker-track"></div>
+        </div>
+      </div>
+      <div class="hero-img">
+        <div class="flip-card" id="flipCard">
+          <div class="flip-inner">
+            <div class="flip-face flip-front">
+              <img src="assests/card.jpeg" alt="First Clean - K. Super Clean Bihar visiting card">
+              <span class="shine"></span>
+            </div>
+            <div class="flip-face flip-back" id="flipProducts" inert>
+              <span class="bubble"></span><span class="bubble"></span><span class="bubble"></span>
+              <span class="bubble"></span><span class="bubble"></span><span class="bubble"></span>
+              <p class="back-kicker" data-i18n="back_kicker">One brand. Every corner clean.</p>
+              <div id="backGrid" class="back-grid"></div>
+              <div class="back-stats">
+                <span><b id="backCount">10+</b> <span data-i18n="stat_products">products</span></span>
+                <span><b>99.9%</b> <span data-i18n="stat_germs">germ kill</span></span>
+                <span><b>COD</b> <span data-i18n="stat_cod">available</span></span>
+              </div>
+              <a href="#products" class="btn btn-red back-cta" data-i18n="shop_now">SHOP NOW!</a>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="flip-hint" id="flipToggle" aria-expanded="false" aria-controls="flipProducts">Tap the card to reveal products</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="products" class="section">
+    <div class="container">
+      <h2 data-i18n="our_products">Our Products</h2>
+      <p class="section-sub" data-i18n="products_sub">Order online for cash on delivery and track your order here.</p>
+      <p id="catalogMessage" class="small" role="status" hidden></p>
+      <div id="productGrid" class="grid"><!-- catalog --></div>
+      <p class="more" data-i18n="and_more">...and many more. Call us for the full list.</p>
+    </div>
+  </section>
+
+  <section id="about" class="section alt">
+    <div class="container about">
+      <div>
+        <h2 data-i18n="about_title">About Us</h2>
+        <p data-i18n="about_text">K. Super Clean Bihar is a Manufacturer & Distributor of all types of Home Cleaning Products under the brand FIRST CLEAN. We make quality, affordable products for homes, offices, hotels and shops.</p>
+        <ul class="features">
+          <li data-i18n="feat1">Premium quality at affordable price</li>
+          <li data-i18n="feat2">Manufactured in Bihar</li>
+          <li data-i18n="feat3">Home delivery available</li>
+          <li data-i18n="feat4">Wholesale & retail orders</li>
+        </ul>
+      </div>
+      <video id="promoVideo" controls preload="metadata">
+        <source src="assests/Smallvideo.mp4" type="video/mp4">
+      </video>
+    </div>
+  </section>
+
+  <section id="wholesale" class="section">
+    <div class="container center">
+      <h2 data-i18n="wholesale_title">Wholesale & Distributor Enquiry</h2>
+      <p data-i18n="wholesale_text">Shopkeepers, hotels and distributors - get special wholesale prices and offers. Contact us today!</p>
+      <a id="wholesaleWhatsapp" class="btn btn-green" target="_blank" rel="noopener" data-i18n="enquire_now">Enquire Now</a>
+    </div>
+  </section>
+
+  <section id="contact" class="section alt">
+    <div class="container contact">
+      <div>
+        <h2 data-i18n="contact_title">Contact Us</h2>
+        <p><strong>Suman Kumar</strong></p>
+        <p>FIRST CLEAN - K. Super Clean Bihar</p>
+        <p><span data-i18n="phone">Phone</span>: <a href="tel:+918084684187">8084684187</a>, <a href="tel:+917004752147">7004752147</a></p>
+        <p><span data-i18n="email">Email</span>: <a href="mailto:k.superfirstclean@gmail.com">k.superfirstclean@gmail.com</a></p>
+        <p><span data-i18n="location">Address</span>: Shastri Nagar, Road No. 6, Munger, Bihar - 811201</p>
+        <a class="fb-link" href="https://www.facebook.com/share/19oAn6cyyN/" target="_blank" rel="noopener"><svg class="fb-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>Facebook</a>
+      </div>
+      <form id="contactForm" class="contact-form">
+        <input type="text" id="cName" required maxlength="60" data-i18n-ph="ph_name" placeholder="Your name">
+        <input type="tel" id="cPhone" required pattern="[0-9+ ]{10,15}" data-i18n-ph="ph_phone" placeholder="Your phone number">
+        <textarea id="cMsg" required maxlength="500" rows="4" data-i18n-ph="ph_msg" placeholder="Your message / order"></textarea>
+        <button type="submit" class="btn btn-green" data-i18n="send_whatsapp">Send on WhatsApp</button>
+      </form>
+      <div class="contact-map">
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Shastri+Nagar+Road+No+6+Munger+Bihar+811201" target="_blank" rel="noopener" data-i18n="directions">Get Directions on Google Maps</a>
+        <iframe class="map" title="First Clean location on Google Maps" src="https://www.google.com/maps?q=Shastri+Nagar+Road+No+6+Munger+Bihar+811201&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p data-i18n="footer_tag">HIGHLY EFFECTIVE CLEANING PRODUCTS</p>
+      <a class="fb-link" href="https://www.facebook.com/share/19oAn6cyyN/" target="_blank" rel="noopener"><svg class="fb-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>Follow us on Facebook</a>
+      <p class="policy-links"><a href="policies.html#privacy">Privacy Policy</a> | <a href="policies.html#terms">Terms &amp; Conditions</a> | <a href="policies.html#refund">Refund &amp; Cancellation</a> | <a href="policies.html#shipping">Shipping &amp; Delivery</a></p>
+      <p>&copy; <span id="year"></span> First Clean - K. Super Clean Bihar</p>
+    </div>
+  </footer>
+
+  <!-- Cart drawer -->
+  <aside id="cartDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h3 data-i18n="your_cart">Your Cart</h3>
+      <button id="closeCart" aria-label="Close">&times;</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="drawer-foot">
+      <p><span data-i18n="total">Total</span>: ₹<span id="cartTotal">0</span></p>
+      <button id="payPlaceBtn" class="btn btn-red" data-i18n="place_order">Place Order</button>
+    </div>
+  </aside>
+  <div id="overlay" class="overlay"></div>
+
+  <!-- Checkout -->
+  <div id="checkoutModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="coTitle" hidden>
+    <div class="modal-box">
+      <button id="coClose" class="modal-close" aria-label="Close">&times;</button>
+
+      <form id="coForm">
+        <h3 id="coTitle" data-i18n="co_title">Delivery Details</h3>
+        <div class="co-grid">
+          <input id="coName" required maxlength="60" autocomplete="name" data-i18n-ph="ph_name" placeholder="Your name">
+          <input id="coPhone" type="tel" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" autocomplete="tel-national" data-i18n-ph="ph_phone10" placeholder="10-digit mobile number">
+          <input id="coEmail" type="email" class="full" maxlength="80" autocomplete="email" data-i18n-ph="ph_email" placeholder="Email (to get your receipt)">
+          <textarea id="coAddr" class="full" required maxlength="200" rows="2" autocomplete="street-address" data-i18n-ph="ph_addr" placeholder="House no., street, area"></textarea>
+          <input id="coLandmark" class="full" maxlength="80" data-i18n-ph="ph_landmark" placeholder="Landmark (optional)">
+          <input id="coCity" required maxlength="40" autocomplete="address-level2" data-i18n-ph="ph_city" placeholder="City / Town">
+          <input id="coPin" required pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" autocomplete="postal-code" data-i18n-ph="ph_pin" placeholder="Pincode">
+        </div>
+
+        <h4 data-i18n="co_pay">Payment Method</h4>
+        <p class="co-payment" data-i18n="pay_cod">Cash on Delivery (COD)</p>
+
+        <div id="coSummary" class="co-summary"></div>
+        <p id="coError" class="co-error" role="alert"></p>
+        <button type="submit" class="btn btn-red" data-i18n="place_whatsapp">Place order and open WhatsApp</button>
+      </form>
+
+      <div id="coDone" class="co-step" hidden>
+        <h3 data-i18n="order_done">Order placed!</h3>
+        <p data-i18n="order_done_msg">Track your order in My Orders as First Clean accepts and delivers it.</p>
+        <p id="whatsappStatus" class="small" aria-live="polite"></p>
+        <p id="mailStatus" class="small" aria-live="polite"></p>
+        <div id="doneReceipt"></div>
+        <button id="waOwnerDone" class="btn btn-green" data-i18n="wa_owner">Open order in WhatsApp</button>
+        <button id="printDone" class="btn btn-red" data-i18n="print_receipt">Print / Save Receipt</button>
+        <button id="waDone" class="btn btn-green" data-i18n="wa_receipt">Send receipt to my WhatsApp</button>
+        <button id="doneOrders" class="btn btn-green" data-i18n="my_orders">My Orders</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order history -->
+  <div id="ordersModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="ordersTitle" hidden>
+    <div class="modal-box">
+      <button id="ordersClose" class="modal-close" aria-label="Close">&times;</button>
+      <div class="orders-heading">
+        <h3 id="ordersTitle" data-i18n="my_orders">My Orders</h3>
+        <button type="button" id="refreshOrders" class="icon-btn refresh-btn" aria-label="Refresh orders" title="Refresh orders">↻</button>
+      </div>
+      <p id="ordersMessage" class="small" role="status"></p>
+      <div id="ordersListView">
+        <div id="ordersList"></div>
+      </div>
+      <div id="orderView" hidden>
+        <button id="backToOrders" class="link-btn" data-i18n="back">Back</button>
+        <div id="orderReceipt"></div>
+        <button id="printOrder" class="btn btn-red" data-i18n="print_receipt">Print / Save Receipt</button>
+        <button id="waOrder" class="btn btn-green" data-i18n="wa_receipt">Send receipt to my WhatsApp</button>
+      </div>
+    </div>
+  </div>
+  <div id="printArea"></div>
+
+  <a id="floatWhatsapp" class="float-wa" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>
+
+  <script src="products.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
