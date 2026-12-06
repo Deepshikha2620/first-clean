@@ -14,6 +14,7 @@ const I18N = {
     our_products: "Our Products", products_sub: "Add products to your cart and order on WhatsApp with cash on delivery.",
     and_more: "...and many more. Call us for the full list.",
     about_title: "About Us",
+    video_mute: "Mute", video_unmute: "Unmute",
     about_text: "K. Super Clean Bihar is a Manufacturer & Distributor of all types of Home Cleaning Products under the brand FIRST CLEAN. We make quality, affordable products for homes, offices, hotels and shops.",
     feat1: "Premium quality at affordable price", feat2: "Manufactured in Bihar", feat3: "Home delivery available", feat4: "Wholesale & retail orders",
     wholesale_title: "Wholesale & Distributor Enquiry",
@@ -63,6 +64,7 @@ const I18N = {
     our_products: "हमारे उत्पाद", products_sub: "उत्पाद कार्ट में डालें और कैश ऑन डिलीवरी के लिए WhatsApp पर ऑर्डर करें।",
     and_more: "...और भी बहुत कुछ। पूरी सूची के लिए कॉल करें।",
     about_title: "हमारे बारे में",
+    video_mute: "आवाज़ बंद करें", video_unmute: "आवाज़ चालू करें",
     about_text: "के. सुपर क्लीन बिहार, FIRST CLEAN ब्रांड के अंतर्गत सभी प्रकार के घरेलू सफ़ाई उत्पादों का निर्माता और वितरक है। हम घर, ऑफिस, होटल और दुकानों के लिए अच्छी गुणवत्ता और किफ़ायती उत्पाद बनाते हैं।",
     feat1: "किफ़ायती दाम में प्रीमियम क्वालिटी", feat2: "बिहार में निर्मित", feat3: "होम डिलीवरी उपलब्ध", feat4: "होलसेल और रिटेल ऑर्डर",
     wholesale_title: "होलसेल और डिस्ट्रीब्यूटर पूछताछ",
@@ -350,6 +352,7 @@ function applyLanguage() {
   renderFlipProducts();
   updateFlipHint();
   renderCart();
+  updatePromoMuteLabel();
 }
 
 function toggleCart(open) {
@@ -564,6 +567,44 @@ const flipFront = flipInner.querySelector(".flip-front");
 const flipProducts = document.getElementById("flipProducts");
 const backGrid = document.getElementById("backGrid");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const promoVideo = document.getElementById("promoVideo");
+const promoMute = document.getElementById("promoMute");
+let promoInView = false;
+
+function updatePromoMuteLabel() {
+  promoMute.textContent = t(promoVideo.muted || promoVideo.volume === 0 ? "video_unmute" : "video_mute");
+}
+
+promoMute.onclick = () => {
+  const silent = promoVideo.muted || promoVideo.volume === 0;
+  if (silent && promoVideo.volume === 0) promoVideo.volume = 1;
+  promoVideo.muted = !silent;
+  updatePromoMuteLabel();
+};
+promoVideo.addEventListener("volumechange", updatePromoMuteLabel);
+promoMute.hidden = false;
+
+function syncPromoPlayback() {
+  if (document.hidden || !promoInView) {
+    promoVideo.pause();
+  } else if (!reducedMotion.matches && promoVideo.paused) {
+    promoVideo.muted = true;
+    promoVideo.play().catch(() => { /* Native play controls are available if autoplay is blocked. */ });
+  }
+}
+
+if ("IntersectionObserver" in window) {
+  const autoplayThreshold = .35;
+  const promoObserver = new IntersectionObserver(([entry]) => {
+    const visible = entry.isIntersecting && entry.intersectionRatio > 0
+      && (promoInView || entry.intersectionRatio >= autoplayThreshold);
+    if (visible === promoInView) return;
+    promoInView = visible;
+    syncPromoPlayback();
+  }, { threshold: [0, autoplayThreshold] });
+  promoObserver.observe(promoVideo);
+  document.addEventListener("visibilitychange", syncPromoPlayback);
+}
 
 function renderFlipProducts() {
   document.getElementById("backCount").textContent = `${catalog.length}+`;

@@ -9,7 +9,7 @@
   <meta property="og:title" content="First Clean - Keep your home spotlessly clean!">
   <meta property="og:description" content="Highly effective cleaning products. Premium quality. Order now on WhatsApp.">
   <meta property="og:image" content="assests/card.jpeg">
-  <link rel="stylesheet" href="styles.css?v=cart-columns">
+  <link rel="stylesheet" href="styles.css?v=video-preview">
 </head>
 <body>
   <header class="topbar">
@@ -95,9 +95,12 @@
           <li data-i18n="feat4">Wholesale & retail orders</li>
         </ul>
       </div>
-      <video id="promoVideo" controls preload="metadata">
-        <source src="assests/Smallvideo.mp4" type="video/mp4">
-      </video>
+      <div class="promo-media">
+        <video id="promoVideo" width="478" height="850" controls muted playsinline preload="metadata" poster="assests/promo-poster.jpeg">
+          <source src="assests/Smallvideo.mp4" type="video/mp4">
+        </video>
+        <button id="promoMute" class="promo-mute" type="button" aria-controls="promoVideo" hidden>Unmute</button>
+      </div>
     </div>
   </section>
 
@@ -197,6 +200,6 @@
   <a id="floatWhatsapp" class="float-wa" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>
 
   <script src="products.js"></script>
-  <script src="script.js?v=privacy-language"></script>
+  <script src="script.js?v=video-preview"></script>
 </body>
 </html>
