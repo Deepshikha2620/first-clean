@@ -1,4 +1,4 @@
-// Initial catalog for a new store database. Use Admin for ongoing product edits.
+// Storefront products, sizes and prices in Indian rupees.
 const PRODUCTS = [
   { id: "hand-wash", name: "Hand Wash", img: "handwash.jpeg", sizes: { "250 ml": 45 } },
   { id: "toilet-cleaner", name: "Toilet Cleaner", img: "toilet cleaner.jpeg", sizes: { "250 ml": 35, "500 ml": 65, "1 L": 120 } },
@@ -11,5 +11,3 @@ const PRODUCTS = [
   { id: "glass-cleaner", name: "Glass Cleaner", img: "glass cleaner.jpeg", sizes: { "500 ml": 65 } },
   { id: "liquid-detergent", name: "Liquid Detergent", img: "liquid detergent.jpeg", sizes: { "500 ml": 60, "1 L": 120 } }
 ];
-
-if (typeof module !== "undefined") module.exports = PRODUCTS;

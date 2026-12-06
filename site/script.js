@@ -51,7 +51,6 @@ const I18N = {
     whatsapp_opened: "Press Send in WhatsApp to share the order with First Clean.",
     whatsapp_retry: "Use the WhatsApp button below to share your order details.",
     status_awaiting: "Awaiting shop confirmation", stock_left: "in stock", out_of_stock: "Out of stock",
-    catalog_offline: "Live prices are temporarily unavailable. First Clean can confirm prices on WhatsApp.",
     checkout_unavailable: "The store could not complete the request. Please try again."
   },
   hi: {
@@ -101,7 +100,6 @@ const I18N = {
     whatsapp_opened: "First Clean को ऑर्डर भेजने के लिए WhatsApp में Send दबाएँ।",
     whatsapp_retry: "ऑर्डर का विवरण भेजने के लिए नीचे दिए गए WhatsApp बटन का उपयोग करें।",
     status_awaiting: "दुकान की पुष्टि बाकी है", stock_left: "स्टॉक में", out_of_stock: "स्टॉक खत्म",
-    catalog_offline: "ताज़ा कीमतें अभी उपलब्ध नहीं हैं। First Clean WhatsApp पर कीमतों की पुष्टि कर सकता है।",
     checkout_unavailable: "अनुरोध पूरा नहीं हो सका। कृपया दोबारा कोशिश करें।"
   }
 };
@@ -115,16 +113,16 @@ function readSavedCart() {
   try {
     const items = JSON.parse(readLocal("fc_cart"));
     if (Array.isArray(items)) {
-      return items.filter((item) => typeof item?.id === "string" && typeof item.size === "string" && Number.isSafeInteger(item.qty) && item.qty > 0);
+      return items.filter((item) => item && typeof item.size === "string"
+        && Object.hasOwn(findProduct(item.id)?.sizes || {}, item.size)
+        && Number.isSafeInteger(item.qty) && item.qty > 0);
     }
   } catch { /* A cart from an older browser session may be unreadable. */ }
   return [];
 }
 
 let lang = readLocal("fc_lang") === "en" ? "en" : "hi";
-let cart = readSavedCart();
-let catalog = PRODUCTS;
-let liveCatalog = false;
+const catalog = PRODUCTS;
 
 const t = (key) => I18N[lang][key] ?? I18N.en[key];
 const waLink = (text) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
@@ -134,29 +132,7 @@ const findProduct = (id) => catalog.find((p) => p.id === id);
 const stockLimit = (product, size) => Math.min(product?.stock?.[size] ?? 1000, 1000);
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 const money = (amount) => `₹${rupees.format(amount)}`;
-
-async function refreshCatalog() {
-  const notice = document.getElementById("catalogMessage");
-  try {
-    const response = await fetch("/api/products");
-    if (!response.ok) throw Error(t("catalog_offline"));
-    const { products } = await response.json();
-    if (!Array.isArray(products)) throw Error(t("catalog_offline"));
-    const changed = !liveCatalog || JSON.stringify(catalog) !== JSON.stringify(products);
-    liveCatalog = true;
-    notice.hidden = true;
-    if (changed) {
-      catalog = products;
-      applyLanguage();
-      saveCart();
-      if (!modal.hidden && !coForm.hidden) updateCheckoutSummary();
-    }
-  } catch (error) {
-    notice.textContent = t("catalog_offline");
-    notice.hidden = false;
-    throw error;
-  }
-}
+let cart = readSavedCart();
 
 const revealer = "IntersectionObserver" in window
   ? new IntersectionObserver((entries) => entries.forEach((e) => {
@@ -298,7 +274,6 @@ function itemPrice(c) {
 }
 
 function saveCart() {
-  if (liveCatalog) cart = cart.filter((c) => Object.hasOwn(findProduct(c.id)?.sizes || {}, c.size));
   localStorage.setItem("fc_cart", JSON.stringify(cart));
   renderCart();
 }
@@ -680,7 +655,6 @@ reducedMotion.addEventListener?.("change", scheduleFlip);
 
 applyLanguage();
 scheduleFlip();
-refreshCatalog().catch(() => {});
 
 function openRequestedCheckout() {
   if (location.hash !== "#checkout") return;
@@ -690,6 +664,3 @@ function openRequestedCheckout() {
 
 openRequestedCheckout();
 window.addEventListener("hashchange", openRequestedCheckout);
-window.addEventListener("focus", () => {
-  if (modal.hidden) refreshCatalog().catch(() => {});
-});
