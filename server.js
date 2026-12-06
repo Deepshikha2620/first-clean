@@ -13,7 +13,7 @@ const mediaTypes = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image
 const pages = {
   "/": "index.html", "/index.html": "index.html", "/policies.html": "policies.html", "/signin": "admin.html", "/admin": "admin.html",
   "/admin.html": "admin.html", "/styles.css": "styles.css", "/admin.css": "admin.css",
-  "/script.js": "script.js", "/products.js": "products.js", "/admin.js": "admin.js"
+  "/script.js": "script.js", "/products.js": "products.js", "/admin.js": "admin.js", "/policies.js": "policies.js"
 };
 const accountPages = new Set(["/signin", "/admin", "/admin.html"]);
 const nextStatus = { placed: "accepted", accepted: "delivered" };

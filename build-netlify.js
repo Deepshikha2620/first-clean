@@ -4,7 +4,7 @@ const products = require("./products");
 const { renderCatalogCard } = require("./server");
 
 const output = path.join(__dirname, "public");
-const publicFiles = ["policies.html", "styles.css", "products.js", "script.js"];
+const publicFiles = ["policies.html", "policies.js", "styles.css", "products.js", "script.js"];
 
 fs.mkdirSync(output, { recursive: true });
 for (const filename of ["admin.html", "admin.css", "admin.js"]) {
